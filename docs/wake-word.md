@@ -1,0 +1,78 @@
+# Vlastné prebúdzacie slovo („Ahoj Mimi“)
+
+Filipova požiadavka: vlastná fráza, ľahká na výslovnosť pre dieťa, ktorá funguje
+aj keď dieťa mrmlá, ráčkuje alebo frázu skomolí.
+
+## Voľba frázy
+„Ahoj Mimi“ je dobrá voľba aj z logopedického hľadiska:
+- obsahuje iba samohlásky a hlásky M, J, H, ktoré deti osvojujú najskôr
+  (samohlásky a perné spoluhlásky B, P, M už v 12–18 mesiacoch),
+- neobsahuje R, L ani sykavky (S, C, Z, Š, Č, Ž), ktoré sa osvojujú najneskôr (3–4 roky)
+  a sigmatizmus a rotacizmus sú najčastejšie druhy dyslálie; nesprávna výslovnosť je
+  fyziologická do 5 rokov.
+  Zdroj: Ľ. Hollá, *Prevencia porúch reči u detí v MŠ*, MPC Bratislava, 2015,
+  ISBN 978-80-565-1408-5, s. 7, 10 a príloha 2.
+  https://archiv.mpc-edu.sk/sites/default/files/publikacie/holla_prevencia_poruch_reci.pdf
+- dve slová a 4 slabiky; dokumentácia ESP-SR uvádza, že prebúdzacie slovo má zvyčajne
+  3–6 symbolov (slabík), takže dĺžka zodpovedá bežnej praxi.
+
+## Čo vie firmvér XiaoZhi (overené v zdrojovom kóde, `main/Kconfig.projbuild`)
+| Typ | Konfigurácia | Slovenčina? |
+|---|---|---|
+| WakeNet + AFE (`USE_AFE_WAKE_WORD`) | predtrénované slová Espressif (napr. „Hi ESP“, „Nǐ hǎo Xiǎozhì“) | vlastné slovo len cez platený tréning Espressif (jednorazový poplatok, ≥ 20 000 nahrávok od 500 ľudí, z toho ≥ 100 detí, alebo iba TTS vzorky) |
+| MultiNet „Custom Wake Word“ (`USE_CUSTOM_WAKE_WORD`) | ľubovoľná fráza zapísaná anglicky alebo pinyinom, bez tréningu | MultiNet podporuje iba angličtinu a čínštinu → slovenskú frázu treba **prepísať anglickým pravopisom** |
+
+Zdroje: ESP-SR dokumentácia, Command Word
+(https://docs.espressif.com/projects/esp-sr/en/latest/esp32s3/speech_command_recognition/README.html)
+a Wake Word Customization
+(https://docs.espressif.com/projects/esp-sr/en/latest/esp32s3/wake_word_engine/ESP_Wake_Words_Customization.html).
+
+## Odporúčaný postup
+
+### Fáza 1 – hneď, bez tréningu: MultiNet s viacerými variantmi
+`CustomWakeWord` vo firmvéri načíta z balíka assets (`index.json`) **zoznam** príkazov,
+každý s akciou `wake` (`main/audio/wake_words/custom_wake_word.cc`, `ParseWakenetModelConfig`).
+Tolerancia voči skomoleniu sa teda dá dosiahnuť tak, že pridáme viac anglických prepisov
+toho istého a znížime prah:
+
+```json
+"multinet_model": {
+  "language": "en",
+  "threshold": 0.15,
+  "duration": 3000,
+  "commands": [
+    {"command": "ahoy mimi",    "text": "Ahoj Mimi", "action": "wake"},
+    {"command": "a hoy mimi",   "text": "Ahoj Mimi", "action": "wake"},
+    {"command": "ahoy meemee",  "text": "Ahoj Mimi", "action": "wake"},
+    {"command": "hoy mimi",     "text": "Ahoj Mimi", "action": "wake"},
+    {"command": "ahoy mimmy",   "text": "Ahoj Mimi", "action": "wake"}
+  ]
+}
+```
+- „ahoy“ je anglické slovo s výslovnosťou blízkou slovenskému „ahoj“.
+- Prepisy, prah aj `duration` sú **návrh na otestovanie**, nie overené hodnoty.
+- Nižší prah = citlivejšie (menej odmietnutí dieťaťa, viac falošných aktivácií).
+- Vyžaduje zostavenie firmvéru s `CONFIG_USE_CUSTOM_WAKE_WORD=y` (ESP-IDF) – typ prebúdzacieho
+  slova je voľba v čase kompilácie. Na rozdiel od OTA URL sa to bez prekompilovania nedá.
+
+### Fáza 2 – vlastný model (cieľ DP, H3)
+Natrénovať malý model (microWakeWord / Edge Impulse 1D CNN podľa plánu DP2) na:
+1. syntetických vzorkách z TTS – `tools/wakeword/generate_samples.py` (varianty frázy
+   vrátane skomolenín × viac hlasov × posun tónu/tempa smerom k detskému hlasu),
+2. skutočných nahrávkach detí (so súhlasom rodičov), ktoré zároveň tvoria testovaciu sadu
+   pre FAR/FRR – testovať treba **iba na skutočných nahrávkach**, nie na syntetických.
+Model sa potom integruje do firmvéru ako nová implementácia rozhrania `WakeWord`
+(rovnaké rozhranie ako `CustomWakeWord`/`AfeWakeWord`) – to je jediná nutná zmena firmvéru.
+
+### Voliteľne – dvojstupňové overenie
+Komerčné asistenty používajú tolerantnú detekciu na zariadení a overenie v cloude, ktoré
+odfiltruje falošné aktivácie (Amazon AVS: *Cloud-Based Wake Word Verification*,
+https://developer.amazon.com/docs/alexa-voice-service/enable-cloud-based-wake-word-verification.html).
+Firmvér XiaoZhi pri `CONFIG_SEND_WAKE_WORD_DATA` posiela audio prebúdzacieho slova serveru,
+takže server by mohol aktiváciu overiť. Dnes ho zámerne zahadzujeme (minimalizácia dát) –
+zapnúť iba ak bude FAR pri tolerantnom prahu neprijateľná, a zvážiť dopad na súkromie.
+
+## Meranie (H3)
+FRR = podiel nahrávok s frázou, na ktoré sa zariadenie nezobudilo (detské nahrávky, rôzna
+vzdialenosť, hluk). FAR = počet falošných aktivácií za hodinu bežného zvuku v domácnosti
+(rozprávka, rozhovor, TV). Pre každú fázu zmerať rovnako.
