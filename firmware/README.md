@@ -23,7 +23,8 @@ idf.py menuconfig
 #  Xiaozhi Assistant → Default OTA URL       = http://<IP servera>:8000/xiaozhi/ota/
 #  Xiaozhi Assistant → Default Language      = Slovak
 #  Xiaozhi Assistant → Board Type            = <naša doska – TREBA OVERIŤ presný typ>
-#  Xiaozhi Assistant → Wake Word Implementation Type = Wakenet model with AFE
+#  Xiaozhi Assistant → Wake Word Implementation Type = Multinet model (Custom Wake Word)
+#  Xiaozhi Assistant → Custom Wake Word = ahoy mimi ; Display = Ahoj Mimi ; Threshold = 15–20
 idf.py build flash monitor
 ```
 
@@ -39,9 +40,15 @@ idf.py build flash monitor
 | `CONFIG_LANGUAGE_SK_SK` | áno | slovenské systémové hlášky |
 | `CONFIG_SEND_WAKE_WORD_DATA` | zvážiť `n` | inak sa posiela audio prebúdzacieho slova na server |
 | `CONFIG_USE_AFE_WAKE_WORD` | áno (ESP32-S3 + PSRAM) | WakeNet s AEC/NS |
-| `CONFIG_USE_CUSTOM_WAKE_WORD` | neskôr | MultiNet „custom wake word“ – zadáva sa foneticky (pinyin), slovenské oslovenie treba otestovať |
+| `CONFIG_USE_CUSTOM_WAKE_WORD` | pre „Ahoj Mimi“ | MultiNet „custom wake word“ – anglický prepis (`ahoy mimi`) alebo pinyin; varianty a prah pozri [docs/wake-word.md](../docs/wake-word.md) |
 
 ## Wake word (H3)
 
 Firmvér používa ESP-SR WakeNet (hotové modely, napr. „Hi ESP“) alebo MultiNet s vlastnou
-frázou. Vlastný slovenský model (H3, TinyML) je samostatná úloha – pozri `TODO.md`.
+frázou. Plán pre „Ahoj Mimi“ (fáza 1 bez tréningu, fáza 2 vlastný model) je v
+[docs/wake-word.md](../docs/wake-word.md).
+
+Pri zostavení cez `scripts/build.py` sa jedna vlastná fráza berie z `CONFIG_CUSTOM_WAKE_WORD`
+a zapíše do `index.json` v balíku assets (`multinet_model`). Viac variantov naraz (tolerancia
+voči skomoleniu) treba doplniť priamo do zoznamu `commands` v `index.json` – firmvér načíta
+všetky položky s akciou `wake`.
