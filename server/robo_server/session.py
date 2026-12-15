@@ -111,11 +111,14 @@ class Session:
     def _system_prompt(self) -> str:
         """Systémový prompt personalizovaný podľa profilu zariadenia (FR-07)."""
         age, interests = self.settings.child_age, self.settings.child_interests
+        child_name = ""
         if self.storage and self.device_id:
             prof = self.storage.get_profile(self.device_id)
             if prof:
                 age, interests = prof.age, prof.interests or interests
-        return load_system_prompt(self.settings.assistant_name, age, interests)
+                if self.settings.child_name_in_prompt:
+                    child_name = prof.name
+        return load_system_prompt(self.settings.assistant_name, age, interests, child_name=child_name)
 
     # ------------------------------------------------------------------ vstupy
 

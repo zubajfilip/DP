@@ -165,3 +165,11 @@ než na dospelej (Jain et al., Interspeech 2023, doi:10.21437/Interspeech.2023-9
 ešte často zamieňajú R a sykavky (Hollá 2015). Model má preto zrejmé chyby prepisu ticho
 „preložiť“ a pri nejasnosti sa opýtať namiesto hádania – to je v súlade s pravidlom PRAVDIVOSŤ.
 Treba overiť v sade promptov (`tools/safety_eval`), či to nezvýši počet zbytočných otázok.
+
+## D20 – Meno dieťaťa v prompte (FR-09) iba po zapnutí
+Rodič môže v profile zadať meno dieťaťa. Do systémového promptu sa dostane iba pri
+`ROBO_CHILD_NAME_IN_PROMPT=true`: meno je osobný údaj, ktorý by odišiel poskytovateľovi LLM,
+a princíp minimalizácie údajov (GDPR čl. 5 ods. 1 písm. c) hovorí posielať iba to, čo je
+potrebné. Personalizáciu vekom a záujmami to neovplyvní. Meno sa oreže na 30 znakov a jeden riadok.
+FR-09 v návrhu znie „rozpozná meno dieťaťa“; ak by to znamenalo rozpoznať dieťa podľa hlasu,
+išlo by o biometrický údaj na jednoznačnú identifikáciu (GDPR čl. 9) – to zámerne nerobíme.

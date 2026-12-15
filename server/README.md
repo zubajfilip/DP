@@ -93,6 +93,7 @@ varianty A / G / B / C). Zdôvodnenia volieb sú v [docs/decisions.md](../docs/d
 | `ROBO_API_MAX_RETRIES` | `1` |
 | `ROBO_FALLBACK_REPLY` | `'Prepáč, teraz ti neviem odpovedať. Skúsime…'` |
 | `ROBO_UNCLEAR_REPLY` | `'Prepáč, to mi ušlo. Povieš to ešte raz?'` |
+| `ROBO_CHILD_NAME_IN_PROMPT` | `False` |
 | `ROBO_MEMORY_MAX_TURNS` | `8` |
 | `ROBO_MEMORY_TTL_S` | `300.0` |
 | `ROBO_METRICS_PATH` | `'logs/turns.jsonl'` |

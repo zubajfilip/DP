@@ -142,6 +142,9 @@ class Settings(BaseSettings):
     unclear_reply: str = "Prepáč, to mi ušlo. Povieš to ešte raz?"
 
     # --- pamäť a logy ---
+    # FR-09: krstné meno dieťaťa z rodičovského profilu do promptu. Predvolene vypnuté –
+    # meno je osobný údaj a odíde poskytovateľovi LLM (minimalizácia údajov, GDPR čl. 5 ods. 1 písm. c).
+    child_name_in_prompt: bool = False
     memory_max_turns: int = 8
     memory_ttl_s: float = 300.0  # pamäť medzi prebudeniami (RAM, podľa Device-Id); 0 = iba spojenie
     metrics_path: str = "logs/turns.jsonl"
