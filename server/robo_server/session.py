@@ -156,7 +156,11 @@ class Session:
             if self.state == State.LISTENING:
                 await self._end_of_utterance()
         elif state == "detect":
+            # Pri CONFIG_SEND_WAKE_WORD_DATA firmvér pred touto správou pošle audio
+            # s prebúdzacím slovom. Neukladáme ho a nespracúvame (minimalizácia dát).
             log.info("wake word: %s", msg.get("text"))
+            self._pcm.clear()
+            self._vad.reset()
 
     def _start_listening(self) -> None:
         self._pcm.clear()

@@ -1,0 +1,43 @@
+# Firmvér zariadenia (XiaoZhi ESP32-S3)
+
+Používame open-source firmvér https://github.com/78/xiaozhi-esp32 (licencia MIT).
+Vlastný firmvér zatiaľ nepíšeme – server implementuje jeho protokol.
+
+## Nasmerovanie na náš server
+
+Firmvér po štarte volá **OTA URL** (`CONFIG_OTA_URL`, v menuconfig „Default OTA URL“).
+Predvolená hodnota je `https://api.tenclass.net/xiaozhi/ota/` (cloud výrobcu) – treba ju
+zmeniť na náš server, napr. `http://192.168.1.10:8000/xiaozhi/ota/`.
+Náš endpoint vráti adresu WebSocketu (`/xiaozhi/v1/`) a token.
+
+Postup (ESP-IDF podľa README firmvéru):
+
+```bash
+git clone https://github.com/78/xiaozhi-esp32 && cd xiaozhi-esp32
+idf.py set-target esp32s3
+idf.py menuconfig
+#  Xiaozhi Assistant → Default OTA URL       = http://<IP servera>:8000/xiaozhi/ota/
+#  Xiaozhi Assistant → Default Language      = Slovak
+#  Xiaozhi Assistant → Board Type            = <naša doska – TREBA OVERIŤ presný typ>
+#  Xiaozhi Assistant → Wake Word Implementation Type = Wakenet model with AFE
+idf.py build flash monitor
+```
+
+> TODO (Filip): zistiť presný model dosky (výrobca, displej 1,28" GC9A01?) a zodpovedajúci
+> `BOARD_TYPE_*`. V Kconfig je napr. `BOARD_TYPE_SPOTPEAR_ESP32_S3_1_28_BOX` a displej
+> `LCD_GC9A01_240X240`.
+
+## Dôležité voľby
+
+| voľba | odporúčanie | prečo |
+|---|---|---|
+| `CONFIG_OTA_URL` | náš server | inak dáta idú do cloudu výrobcu |
+| `CONFIG_LANGUAGE_SK_SK` | áno | slovenské systémové hlášky |
+| `CONFIG_SEND_WAKE_WORD_DATA` | zvážiť `n` | inak sa posiela audio prebúdzacieho slova na server |
+| `CONFIG_USE_AFE_WAKE_WORD` | áno (ESP32-S3 + PSRAM) | WakeNet s AEC/NS |
+| `CONFIG_USE_CUSTOM_WAKE_WORD` | neskôr | MultiNet „custom wake word“ – zadáva sa foneticky (pinyin), slovenské oslovenie treba otestovať |
+
+## Wake word (H3)
+
+Firmvér používa ESP-SR WakeNet (hotové modely, napr. „Hi ESP“) alebo MultiNet s vlastnou
+frázou. Vlastný slovenský model (H3, TinyML) je samostatná úloha – pozri `TODO.md`.

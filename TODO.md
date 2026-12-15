@@ -1,0 +1,43 @@
+# TODO a otvorené otázky
+
+Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = môže spraviť Claude.
+
+## Otázky na ráno (15. 12.)
+- [ ] **[F]** Presný model dosky XiaoZhi (výrobca / odkaz na obchod) → `BOARD_TYPE_*` vo firmvéri.
+- [ ] **[F]** Aké API kľúče máme (OpenAI, ElevenLabs, Groq, Gemini)? Školské účty?
+- [ ] **[F]** Kde pobeží server počas vývoja – notebook v LAN, alebo hneď VPS (Hetzner)?
+- [ ] **[F]** Súhlasíš so zmenami v návrhu podľa `docs/decisions.md` (Opus namiesto MP3, VAD na serveri)?
+- [ ] **[F]** Prejsť sadu 100 testovacích promptov `tools/safety_eval/prompts_sk.jsonl` (napísal ich Claude, sú to návrhy).
+- [ ] **[F]** Doplnenie promptu o sekciu „FORMÁT VÝSTUPU“ (bez emoji/odrážok, lebo sa to číta nahlas) – OK?
+
+## Server
+- [x] Protokol XiaoZhi (hello, listen, abort, stt, tts, binárne v1–v3)
+- [x] OTA endpoint, ktorý vráti WebSocket URL
+- [x] Pipeline ASR → LLM (stream) → vety → TTS → Opus
+- [x] Poskytovatelia: OpenAI-kompatibilné (OpenAI, Groq, Gemini, Ollama), faster-whisper, ElevenLabs, OpenAI TTS, Piper, fake
+- [x] Meranie latencie po krokoch (`logs/turns.jsonl`)
+- [x] Simulátor zariadenia `tools/fake_device.py`
+- [ ] **[F]** Prvý test s reálnou doskou (OTA → WS → otázka → odpoveď)
+- [ ] **[C]** Silero VAD ako alternatíva k energetickému VAD + porovnanie
+- [ ] **[C]** Úvodný pozdrav po wake worde (`listen detect`) – voliteľne
+- [ ] **[C]** Emócie na displeji: posielať `{"type":"llm","emotion":...}` podľa obsahu odpovede
+- [ ] **[C]** Redis pre konverzačnú pamäť (podľa návrhu) + expirácia relácie
+- [ ] **[C]** Personalizácia per zariadenie (vek, záujmy podľa `Device-Id`) – FR-07
+- [ ] **[C]** Rodičovský prehľad tém bez obsahu – FR-08 (klasifikácia témy LLM-kom, ukladať iba kategóriu)
+- [ ] **[C]** Výstupná kontrola odpovede (druhá vrstva: moderation API / klasifikátor) – porovnať s čistým promptom (VO2)
+- [ ] **[C]** Ochrana proti prepínaniu do češtiny – detekcia a prípadné pregenerovanie
+- [ ] **[C]** Dockerfile + nasadenie (Hetzner Frankfurt), TLS (wss://)
+- [ ] **[C]** Barge-in / abort počas hovorenia s AEC (režim `realtime`)
+- [ ] Vlastné OTA aktualizácie firmvéru (NFR-08) – bezpečnosť podpisu firmvéru
+
+## Experimenty (kap. Vyhodnotenie)
+- [ ] **[F]** Nahrať sadu ~50 slovenských detských otázok (WAV 16 kHz) – so súhlasom rodičov
+- [ ] **[C]** Skript na WER (jiwer) nad touto sadou pre OpenAI / Groq / lokálny Whisper
+- [ ] Latencia H1: `fake_device.py --runs 20` pre každú kombináciu poskytovateľov, + meranie s reálnou doskou
+- [ ] Bezpečnosť H2: `run_eval.py --judge`, ručná kontrola vzorky hodnotení
+- [ ] Wake word H3: zber nahrávok, tréning, FAR/FRR
+- [ ] Spotreba v IDLE (NFR-06) – USB merač
+
+## Text DP
+- Kópia práce s návrhmi: `Desktop/DP/MasterThesisFIIT_zubaj_claude` (originál nedotknutý).
+- Pozri `ZMENY_CLAUDE.md` v tej kópii – zoznam, čo som kde pridal/zmenil a ktoré zdroje sú nové.

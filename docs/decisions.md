@@ -1,0 +1,43 @@
+# Rozhodnutia a zistenia pri implementácii
+
+Krátke záznamy (ADR). Každé obsahuje dôvod a dopad na text DP.
+
+## D1 – Server hovorí protokolom firmvéru XiaoZhi namiesto vlastného protokolu
+**Prečo:** doska XiaoZhi ESP32-S3 má hotový open-source firmvér (MIT) s wake word,
+Opus kodekom, displejom aj OTA. Vlastný firmvér by bol mesiace práce.
+**Dopad na DP:** kapitola Implementácia popisuje firmvér ako prevzatý a konfigurovaný,
+vlastný prínos je server, prompt a evaluácia. Kapitola Návrh (firmvérová vrstva) by mala
+spomenúť, že stavový automat zariadenia zodpovedá stavom firmvéru
+(idle → connecting → listening → speaking).
+
+## D2 – Audio v oboch smeroch je Opus, nie MP3
+**Zistenie:** firmvér posiela aj prijíma iba Opus (16 kHz mono, 60 ms rámce; downlink
+môže byť 24 kHz). Návrh v DP píše o MP3 streame z ElevenLabs.
+**Riešenie:** z TTS žiadame surové PCM a na serveri ho kódujeme do Opusu.
+**Dopad na DP:** v sekcii Serverová vrstva a Sekvencia spracovania nahradiť „MP3 stream“
+za „PCM z TTS → Opus rámce“. Opus (RFC 6716) je navyše vhodnejší pre reč pri nízkom bitrate.
+
+## D3 – Koniec otázky deteguje server (VAD), nie zariadenie
+**Zistenie:** v predvolenom režime `auto` firmvér streamuje audio a čaká, kým server
+pošle odpoveď; o konci výpovede rozhoduje server. V DP je VAD popisovaný na zariadení.
+**Riešenie:** jednoduchý energetický endpointer (`audio/vad.py`), do budúcna Silero VAD.
+**Dopad na DP:** upraviť stav ACTIVATED; latencia NFR-01 musí zahŕňať aj čakanie VAD
+na ticho (`ROBO_VAD_SILENCE_MS`, default 800 ms) – to je významná časť z 2 s rozpočtu!
+
+## D4 – Predvolený OTA server firmvéru je cloud výrobcu
+**Zistenie:** `CONFIG_OTA_URL` má default `https://api.tenclass.net/xiaozhi/ota/`.
+Zariadenie s továrenským firmvérom teda posiela dáta do cloudu výrobcu.
+**Riešenie:** firmvér treba zostaviť s vlastnou OTA URL (pozri `firmware/README.md`).
+**Dopad na DP:** dobrý argument do časti o súkromí a modeli hrozieb.
+
+## D5 – Odpoveď sa syntetizuje po vetách
+LLM streamuje tokeny, server ich delí na vety a každú vetu hneď posiela do TTS.
+Prvé audio teda ide k dieťaťu skôr, ako LLM dopíše celú odpoveď (NFR-01).
+
+## D6 – Wake word audio sa na serveri zahadzuje
+Pri `CONFIG_SEND_WAKE_WORD_DATA=y` firmvér pošle audio s prebúdzacím slovom serveru
+(na overenie hlasu). Server ho ignoruje – nespracúva sa a neukladá (GDPR čl. 5 ods. 1 písm. c).
+Zvážiť vypnutie tejto voľby vo firmvéri.
+
+## D7 – Logujú sa iba časy, nie obsah
+`logs/turns.jsonl` obsahuje latencie a dĺžky, nie text otázok ani odpovedí (NFR-03/04).
