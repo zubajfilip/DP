@@ -47,7 +47,7 @@ async def main() -> None:
     print(f"\n{n} nahrávok bez reči, {n - empty} s nejakým textom ({(n - empty) / max(n, 1):.0%})")
     keep = [(t, c) for t, c in counts.most_common() if c >= a.min_count]
     lines = ["# vygenerované tools/build_hallucination_list.py – PREJSŤ RUČNE",
-             *[f"{t}  # {c}x" .split("  #")[0] for t, c in keep]]
+             *[t for t, _ in keep]]
     a.out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     for t, c in keep:
         print(f"{c:4d}x  {t}")
