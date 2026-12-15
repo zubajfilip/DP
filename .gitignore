@@ -13,3 +13,4 @@ logs/
 !server/tests/fixtures/*.wav
 .DS_Store
 server/models/
+build/
