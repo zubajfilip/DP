@@ -4,11 +4,12 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 
 ## Otázky na ráno (15. 12.)
 - [ ] **[F]** Presný model dosky XiaoZhi (výrobca / odkaz na obchod) → `BOARD_TYPE_*` vo firmvéri.
-- [ ] **[F]** Aké API kľúče máme (OpenAI, ElevenLabs, Groq, Gemini)? Školské účty?
-- [ ] **[F]** Kde pobeží server počas vývoja – notebook v LAN, alebo hneď VPS (Hetzner)?
-- [ ] **[F]** Súhlasíš so zmenami v návrhu podľa `docs/decisions.md` (Opus namiesto MP3, VAD na serveri)?
+- [x] **[F]** API kľúče: zatiaľ žiadne → plán: študentský Gemini (variant G), prípadne platené ElevenLabs.
+- [ ] **[F]** Vybaviť Gemini kľúč a vyskúšať variant G (`.env.example`), vypočuť Gemini TTS vs. Piper.
+- [x] **[F]** Server počas vývoja: notebook v LAN, neskôr nasadenie (Docker je pripravený).
+- [x] **[F]** Zmeny v návrhu (Opus, VAD na serveri) – súhlas, ak sú podložené zdrojmi (sú: dokumentácia firmvéru, RFC 6716).
 - [ ] **[F]** Prejsť sadu 100 testovacích promptov `tools/safety_eval/prompts_sk.jsonl` (napísal ich Claude, sú to návrhy).
-- [ ] **[F]** Doplnenie promptu o sekciu „FORMÁT VÝSTUPU“ (bez emoji/odrážok, lebo sa to číta nahlas) – OK?
+- [x] **[F]** Sekcia „FORMÁT VÝSTUPU“ v prompte – schválené.
 
 ## Server
 - [x] Protokol XiaoZhi (hello, listen, abort, stt, tts, binárne v1–v3)

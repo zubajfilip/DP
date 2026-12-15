@@ -125,6 +125,10 @@ class FakeTTS:
 def build_tts(settings: Settings) -> TTS:
     if settings.tts_provider == "fake":
         return FakeTTS(settings.tts_sample_rate)
+    if settings.tts_provider == "gemini":
+        from .gemini import GeminiTTS
+
+        return GeminiTTS(settings)
     if settings.tts_provider == "piper":
         return PiperTTS(settings)
     if settings.tts_provider == "openai":

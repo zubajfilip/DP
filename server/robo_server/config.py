@@ -23,9 +23,9 @@ class Settings(BaseSettings):
     # --- výber poskytovateľov (``fake`` = offline režim pre testy a vývoj bez API kľúčov) ---
     # ``openai`` = ľubovoľné OpenAI-kompatibilné API (OpenAI, Groq, Gemini, Ollama...),
     # líši sa iba ``*_base_url``, ``*_api_key`` a ``*_model``. Pozri docs/providers.md.
-    asr_provider: Literal["openai", "local", "fake"] = "openai"
+    asr_provider: Literal["openai", "gemini", "local", "fake"] = "openai"
     llm_provider: Literal["openai", "fake"] = "openai"
-    tts_provider: Literal["elevenlabs", "openai", "piper", "fake"] = "elevenlabs"
+    tts_provider: Literal["elevenlabs", "openai", "gemini", "piper", "fake"] = "elevenlabs"
 
     # --- OpenAI a OpenAI-kompatibilné API ---
     openai_api_key: str = ""
@@ -36,6 +36,14 @@ class Settings(BaseSettings):
     llm_base_url: str = ""  # Gemini: https://generativelanguage.googleapis.com/v1beta/openai/
     llm_api_key: str = ""  # prázdne = openai_api_key
     llm_model: str = "gpt-4o"
+
+    # --- Gemini (natívne API; LLM ide cez OpenAI-kompatibilné rozhranie, pozri .env.example) ---
+    gemini_api_key: str = ""
+    gemini_asr_model: str = "gemini-2.5-flash"
+    gemini_tts_model: str = "gemini-2.5-flash-preview-tts"
+    gemini_tts_voice: str = "Kore"
+    # Gemini TTS sa dá riadiť prirodzeným jazykom (štýl reči); prázdne = bez inštrukcie
+    gemini_tts_style: str = "Povedz pokojne a priateľsky, ako keď hovoríš s malým dieťaťom"
 
     # --- lokálne ASR (faster-whisper, voliteľná závislosť ``.[local]``) ---
     local_whisper_model: str = "large-v3-turbo"
@@ -81,6 +89,12 @@ class Settings(BaseSettings):
     # --- úložisko a rodičovské API ---
     db_path: str = "data/robo.db"
     admin_token: str = ""  # prázdne = rodičovské API vypnuté
+
+    # --- odolnosť voči výpadkom externých služieb ---
+    asr_timeout_s: float = 10.0
+    llm_first_token_timeout_s: float = 10.0
+    api_max_retries: int = 1  # OpenAI SDK má default 2; pre latenciu stačí 1
+    fallback_reply: str = "Prepáč, teraz ti neviem odpovedať. Skúsime to o chvíľu?"
 
     # --- pamäť a logy ---
     memory_max_turns: int = 8

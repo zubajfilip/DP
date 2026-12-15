@@ -36,8 +36,30 @@ neoveroval.
 | OpenAI TTS | `response_format="pcm"` (24 kHz, 16 bit, mono). |
 | Piper (lokálne) | slovenský hlas `sk_SK-lili-medium` (22 050 Hz, 1 hovoriaca, dataset CC0 podľa MODEL_CARD). Model: https://huggingface.co/rhasspy/piper-voices/tree/main/sk/sk_SK/lili/medium. Je to dospelý ženský hlas – na testovanie OK, pre deti asi nie ideál. |
 
+## Gemini – všetko jedným kľúčom
+
+Podľa dokumentácie Gemini API (navštívené 15. 12. 2026):
+- **TTS** („Speech generation“) podporuje slovenčinu; výstup je 16-bit PCM, mono, 24 kHz;
+  štýl reči sa dá riadiť prirodzeným jazykom („Povedz pokojne a priateľsky…“).
+  https://ai.google.dev/gemini-api/docs/speech-generation
+- **Prepis reči** („Audio transcription“) uvádza slovenčinu (`sk-SK`) medzi podporovanými jazykmi.
+  https://ai.google.dev/gemini-api/docs/generate-content/transcribe
+- **LLM** cez OpenAI-kompatibilné rozhranie (pozri vyššie).
+
+Implementácia: `server/robo_server/pipeline/gemini.py` (balík `google-genai`, `pip install -e ".[gemini]"`).
+Názvy modelov sú v `.env` – Google ich často mení, aktuálne over v AI Studio.
+**Zatiaľ netestované s reálnym kľúčom** (test iba proti schéme SDK).
+
+Pozor na bezplatný plán: Google môže dáta z bezplatného plánu používať na zlepšovanie
+služieb – pre deti a GDPR to treba v práci zohľadniť (TODO overiť aktuálne podmienky).
+
+## Prečo nie Kokoro
+Kokoro-82M (Apache-2.0) je kvalitný a malý TTS model, ale podporuje iba angličtinu, japončinu,
+čínštinu, španielčinu, francúzštinu, hindčinu, taliančinu a portugalčinu – nie slovenčinu
+(https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md).
+
 ## Odporúčanie na začiatok
 
-Na vývoj a testovanie: **Groq ASR + Gemini LLM + Piper TTS** (variant B v `.env.example`)
-– všetko zadarmo. ElevenLabs a GPT-4o zapnúť až na merania, ktoré pôjdu do práce,
+Na vývoj a testovanie: **variant G (všetko Gemini)** ak bude študentský kľúč, inak
+**Groq ASR + Gemini LLM + Piper TTS** (variant B) – všetko zadarmo. ElevenLabs a GPT-4o zapnúť až na merania, ktoré pôjdu do práce,
 aby výsledky zodpovedali navrhnutej architektúre (alebo upraviť návrh v práci).

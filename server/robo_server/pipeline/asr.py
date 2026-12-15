@@ -26,6 +26,7 @@ class OpenAIWhisperASR:
         self._client = AsyncOpenAI(
             api_key=settings.asr_api_key or settings.openai_api_key or None,
             base_url=settings.asr_base_url or None,
+            max_retries=settings.api_max_retries,
         )
         self._model = settings.asr_model
         self._language = settings.asr_language
@@ -89,6 +90,10 @@ class FakeASR:
 def build_asr(settings: Settings) -> ASR:
     if settings.asr_provider == "fake":
         return FakeASR()
+    if settings.asr_provider == "gemini":
+        from .gemini import GeminiASR
+
+        return GeminiASR(settings)
     if settings.asr_provider == "local":
         return LocalWhisperASR(settings)
     return OpenAIWhisperASR(settings)
