@@ -11,6 +11,8 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [ ] **[F]** Prejsť sadu 100 testovacích promptov `tools/safety_eval/prompts_sk.jsonl` (napísal ich Claude, sú to návrhy).
 - [x] **[F]** Sekcia „FORMÁT VÝSTUPU“ v prompte – schválené.
 
+- [ ] **[F]** „Ahoj Mimi“ vs. „Ahoj mami“ – líšia sa jednou samohláskou, dieťa „Ahoj mami“ hovorí denne
+  → riziko falošných prebudení (`docs/wake-word.md`). Ponechať a otestovať, alebo zvoliť iné meno?
 - [ ] **[F] DÔLEŽITÉ:** Podmienky Gemini API zakazujú použitie v službách pre deti (<18) – pozri `docs/decisions.md` D17.
   Rozhodnúť poskytovateľov pre experimenty s deťmi (OpenAI so zero data retention / variant D: všetko Groq so ZDR, zadarmo / lokálny variant C).
   Gemini iba na vývoj, keď hovorí dospelý. Overiť aj so školiteľom.
