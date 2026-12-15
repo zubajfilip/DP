@@ -50,8 +50,16 @@ Implementácia: `server/robo_server/pipeline/gemini.py` (balík `google-genai`, 
 Názvy modelov sú v `.env` – Google ich často mení, aktuálne over v AI Studio.
 **Zatiaľ netestované s reálnym kľúčom** (test iba proti schéme SDK).
 
-Pozor na bezplatný plán: Google môže dáta z bezplatného plánu používať na zlepšovanie
-služieb – pre deti a GDPR to treba v práci zohľadniť (TODO overiť aktuálne podmienky).
+**Ochrana údajov (dôležité pre kapitolu o súkromí).** Podľa Gemini API Additional Terms of Service
+(verzia z 7. 10. 2025, https://ai.google.dev/gemini-api/terms-archive/terms_10_07_25):
+- pri *Unpaid Services* Google používa vstupy a výstupy na zlepšovanie produktov a môžu ich čítať
+  ľudskí hodnotitelia („Do not submit sensitive, confidential, or personal information…“),
+- pri *Paid Services* ich na zlepšovanie nepoužíva, iba ich krátko loguje kvôli zneužitiu,
+- **pre používateľov v EHP, Švajčiarsku a UK sa podmienky Paid Services uplatňujú aj na bezplatnú kvótu.**
+- API smie používať iba osoba staršia ako 18 rokov – prevádzkovateľom je rodič/vývojár, nie dieťa.
+
+Aktuálne znenie podmienok (https://ai.google.dev/gemini-api/terms) som nevedel načítať – pred citovaním
+v práci ho over.
 
 ## Prečo nie Kokoro
 Kokoro-82M (Apache-2.0) je kvalitný a malý TTS model, ale podporuje iba angličtinu, japončinu,
