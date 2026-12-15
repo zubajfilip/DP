@@ -359,6 +359,10 @@ class Session:
                         await self._send_audio(frame, clock, m)
                 if blocked:
                     break  # zvyšok odpovede zahodíme
+            if not started:
+                # model nevrátil nič, čo sa dá vysloviť (prázdno, iba emotikon) – dieťa by čakalo
+                # v stave „premýšľam“; _fail_gracefully povie náhradnú vetu
+                raise RuntimeError("prázdna odpoveď")
             for frame in encoder.flush():
                 await self._send_audio(frame, clock, m)
             if started:
