@@ -27,7 +27,7 @@ from .metrics import MetricsSink, TurnMetrics, now_ms
 from .pipeline.asr import ASR
 from .pipeline.guard import GuardRunner, build_guard
 from .pipeline.hallucinations import clean_transcript, load_phrases
-from .pipeline.intents import detect_volume_intent, new_volume
+from .pipeline.intents import detect_volume_intent, is_unintelligible, new_volume
 from .pipeline.language import looks_czech
 from .pipeline.llm import LLM
 from .pipeline.sentences import sentences
@@ -290,7 +290,11 @@ class Session:
             await self._send_json(proto.stt(self.session_id, text))
             await self._emotion("thinking", "🤔")
 
-            command_reply = await self._device_command(text)
+            if is_unintelligible(text):
+                command_reply = self.settings.unclear_reply
+                m.extra["unclear"] = True
+            else:
+                command_reply = await self._device_command(text)
             messages = self.memory.messages_for(text)
 
             async def fixed():

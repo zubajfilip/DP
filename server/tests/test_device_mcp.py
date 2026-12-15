@@ -121,3 +121,18 @@ def test_intents():
     assert detect_volume_intent("Prečo lev reve tak nahlas?") is None
     assert new_volume(80, VolumeIntent("up"), 20, 20, 90) == 90
     assert new_volume(50, VolumeIntent("set", 5), 20, 20, 90) == 20
+
+
+def test_unintelligible():
+    from robo_server.pipeline.intents import is_unintelligible
+    assert is_unintelligible("Ehm…") and is_unintelligible("hmm hmm") and is_unintelligible("")
+    assert not is_unintelligible("No.")  # slovenské „áno“
+    assert not is_unintelligible("Prečo?")
+
+
+async def test_mumbling_gets_repeat_request_without_llm(settings):
+    s, dev, llm = await _session(settings, "Hmm…")
+    await _turn(s)
+    said = [m["text"] for m in dev.sent if m.get("state") == "sentence_start"]
+    assert " ".join(said) == settings.unclear_reply and llm.calls == []
+    await s.close()

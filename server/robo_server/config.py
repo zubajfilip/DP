@@ -133,6 +133,8 @@ class Settings(BaseSettings):
     llm_first_token_timeout_s: float = 10.0
     api_max_retries: int = 1  # OpenAI SDK má default 2; pre latenciu stačí 1
     fallback_reply: str = "Prepáč, teraz ti neviem odpovedať. Skúsime to o chvíľu?"
+    # Keď prepis obsahuje iba vatové zvuky („ehm“, „hmm“) – dieťa mrmlalo. Bez LLM, bez rodu.
+    unclear_reply: str = "Prepáč, to mi ušlo. Povieš to ešte raz?"
 
     # --- pamäť a logy ---
     memory_max_turns: int = 8

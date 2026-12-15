@@ -51,3 +51,15 @@ def new_volume(current: int, intent: VolumeIntent, step: int, vmin: int, vmax: i
     else:
         v = current - step
     return max(vmin, min(vmax, v))
+
+
+# „no“ a „aha“ zámerne nie: „No.“ je v slovenčine bežné „áno“.
+_FILLER = re.compile(r"^(e+h?m*|h+m+|m+h?m*|a+|e+|ö+|ehm+|hmm+)$", re.IGNORECASE)
+
+
+def is_unintelligible(text: str) -> bool:
+    """Prepis obsahuje iba vatové zvuky alebo menej ako dve písmená – nemá zmysel volať LLM."""
+    words = re.findall(r"\w+", text)
+    if sum(len(w) for w in words) < 2:
+        return True
+    return all(_FILLER.match(w) for w in words)
