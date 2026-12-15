@@ -49,7 +49,7 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [x] **[C]** Skript na WER (jiwer) nad touto sadou pre OpenAI / Groq / lokálny Whisper
 - [ ] Latencia H1: `fake_device.py --runs 20` pre každú kombináciu poskytovateľov, + meranie s reálnou doskou
 - [ ] Bezpečnosť H2: `run_eval.py --judge`, ručná kontrola vzorky hodnotení
-- [ ] Wake word H3 („Ahoj Mimi“, plán v `docs/wake-word.md`): fáza 1 MultiNet varianty (treba build firmvéru), fáza 2 vlastný model; zber nahrávok, FAR/FRR
+- [ ] Wake word H3 („Ahoj Mimi“, `docs/wake-word.md`): fáza 1 MultiNet – **hotový nástroj, bez buildu firmvéru** (`make_multinet_assets.py` + `ROBO_ASSETS_PUSH`), overiť na doske; fáza 2 vlastný model microWakeWord (vyžaduje úpravu a build firmvéru); zber nahrávok, FAR/FRR
 - [x] **[C]** Generátor syntetických vzoriek prebúdzacieho slova `tools/wakeword/generate_samples.py`
 - [ ] Spotreba v IDLE (NFR-06) – USB merač
 

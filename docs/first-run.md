@@ -75,6 +75,11 @@ Netreba to vedieť vopred: pri prvom `OTA dotaz` server vypíše `User-Agent` za
 v repozitári 78/xiaozhi-esp32). Typ dosky treba poznať iba pri vlastnom zostavení firmvéru
 (prebúdzacie slovo „Ahoj Mimi“, `docs/wake-word.md`).
 
+### Prebúdzacie slovo „Ahoj Mimi“
+Po prvom úspešnom rozhovore (s predvoleným slovom alebo tlačidlom) sa dá vymeniť prebúdzacie
+slovo bez kompilácie firmvéru – postup „Fáza 1“ v `docs/wake-word.md` (balík dát s MultiNet,
+server ho pošle cez MCP, potom reštart dosky).
+
 ### Displej a diakritika
 Text na displeji (prepis, titulky) kreslí font zariadenia. Ak niektoré písmená s diakritikou
 chýbajú, firmvér pozná rozšírenie `glyph_push`, cez ktoré server môže chýbajúce znaky poslať
