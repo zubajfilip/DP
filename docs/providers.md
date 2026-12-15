@@ -39,15 +39,19 @@ neoveroval.
 ## Gemini – všetko jedným kľúčom
 
 Podľa dokumentácie Gemini API (navštívené 15. 12. 2026):
-- **TTS** („Speech generation“) podporuje slovenčinu; výstup je 16-bit PCM, mono, 24 kHz;
-  štýl reči sa dá riadiť prirodzeným jazykom („Povedz pokojne a priateľsky…“).
+- **TTS** („Speech generation“): modely `gemini-3.8-flash-tts` a `gemini-3.8-flash-lite-tts` majú
+  slovenčinu v zozname; volajú sa cez rozhranie Interactions, unárne volanie vracia WAV, streamované
+  surové PCM 16-bit, mono, 24 kHz (vyžiadať sa dá aj `audio/l16`). Štýl reči sa zadáva ako
+  anotácia `speech_metadata` („pokojne a priateľsky…“). 30 hotových hlasov (napr. Kore, Puck, Leda).
   https://ai.google.dev/gemini-api/docs/speech-generation
-- **Prepis reči** („Audio transcription“) uvádza slovenčinu (`sk-SK`) medzi podporovanými jazykmi.
+- **Prepis reči** („Audio transcription“): špecializovaný model `gemini-3.5-transcribe` cez
+  Interactions, `transcription_config.language_codes=["sk-SK"]`, `custom_vocabulary` (do 1000 slov).
   https://ai.google.dev/gemini-api/docs/generate-content/transcribe
 - **LLM** cez OpenAI-kompatibilné rozhranie (pozri vyššie).
 
 Implementácia: `server/robo_server/pipeline/gemini.py` (balík `google-genai`, `pip install -e ".[gemini]"`).
-Názvy modelov sú v `.env` – Google ich často mení, aktuálne over v AI Studio.
+Názvy modelov sú v `.env` – Google ich často mení, aktuálne over v AI Studio. Modely 2.5 sú
+podľa AI Studio dostupné iba účtom, ktoré ich už používali (D15).
 **Zatiaľ netestované s reálnym kľúčom** (test iba proti schéme SDK).
 
 **Ochrana údajov (dôležité pre kapitolu o súkromí).** Podľa Gemini API Additional Terms of Service
