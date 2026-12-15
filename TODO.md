@@ -28,7 +28,7 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [x] **[C]** Výstupná kontrola odpovede (`ROBO_OUTPUT_GUARD=openai|llm`, D9) – ešte treba zmerať s kľúčom (VO2)
 - [x] **[C]** Ochrana proti prepínaniu do češtiny – detekcia a prípadné pregenerovanie
 - [ ] **[C]** Dockerfile (hotový, neotestovaný – v prostredí nebol Docker) + nasadenie (Hetzner Frankfurt), TLS (wss://)
-- [ ] **[C]** Barge-in / abort počas hovorenia s AEC (režim `realtime`)
+- [x] **[C]** Barge-in / abort počas hovorenia s AEC (režim `realtime`, D10) – overiť na doske s AEC
 - [ ] Vlastné OTA aktualizácie firmvéru (NFR-08) – bezpečnosť podpisu firmvéru
 
 ## Experimenty (kap. Vyhodnotenie)

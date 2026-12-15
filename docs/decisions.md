@@ -61,3 +61,13 @@ Pri zamietnutí sa veta nahradí bezpečným presmerovaním (`ROBO_GUARD_REPLY`)
 Pri chybe alebo timeoute je predvolene **fail-closed** (veta sa nepovie). Cena: latencia kontroly
 pri každej vete (`guard_ms` v `logs/turns.jsonl`). `tools/safety_eval/run_eval.py` rovnako simuluje
 kontrolu, takže sa dá porovnať: miera bezpečných odpovedí vs. falošné blokovania v kontrolnej skupine.
+
+## D10 – Barge-in iba v režime `realtime`
+Firmvér XiaoZhi v stave Speaking vypína spracovanie hlasu, okrem režimu `realtime`
+(`application.cc`, `HandleStateChangedEvent`, vetva `kDeviceStateSpeaking`). Režim `realtime`
+firmvér volí, keď má zapnuté AEC (`GetDefaultListeningMode`: `aec_mode_ == kAecOff ? AutoStop : Realtime`).
+Server preto prerušuje odpoveď iba v tomto režime: na mikrofón počas hovorenia pustí samostatný
+VAD s prísnejšou minimálnou dĺžkou reči (`ROBO_BARGE_IN_MIN_SPEECH_MS`, 400 ms), pri reči pošle
+`tts stop` a pokračuje v počúvaní, pričom už zachytený začiatok otázky zachová. Bez AEC by robot
+počul sám seba. Pri `abort` zo zariadenia (napr. wake word počas reči) server zruší otočku a pošle
+`tts stop` – opravená chyba, keď sa `tts stop` po zrušení neposlal.

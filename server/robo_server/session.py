@@ -83,12 +83,20 @@ class Session:
         self._decoder: OpusDecoder | None = None
         self._pcm = bytearray()
         self._vad = build_endpointer(settings)
+        self._barge_vad = self._new_barge_vad(16000)
+        self._barge_pcm = bytearray()
+        self.barge_ins = 0
         self.memory = ConversationMemory(self._system_prompt(), max_turns=settings.memory_max_turns)
         self._turn_task: asyncio.Task | None = None
         self._greeting = False
         self._pending_listen = False
         self.turns = 0
         self.last_metrics: dict | None = None
+
+    def _new_barge_vad(self, sample_rate: int):
+        vad = build_endpointer(self.settings, sample_rate)
+        vad.min_speech_ms = self.settings.barge_in_min_speech_ms
+        return vad
 
     def _system_prompt(self) -> str:
         """Systémový prompt personalizovaný podľa profilu zariadenia (FR-07)."""
@@ -120,7 +128,10 @@ class Session:
             log.info("neznámy typ správy: %s", typ)
 
     async def on_binary(self, data: bytes) -> None:
-        if self.state != State.LISTENING or self._decoder is None:
+        if self._decoder is None:
+            return
+        barge = self.state == State.SPEAKING and self._barge_in_allowed()
+        if self.state != State.LISTENING and not barge:
             return  # počas spracovania a hovorenia mikrofón ignorujeme (bez AEC)
         opus = proto.unwrap_binary(data, self.protocol_version)
         if not opus:
@@ -130,10 +141,34 @@ class Session:
         except Exception as e:  # poškodený rámec
             log.warning("chyba dekódovania Opus: %s", e)
             return
+        if barge:
+            await self._feed_barge_in(pcm)
+            return
         self._pcm.extend(pcm)
         if self.listen_mode == "auto" or self.listen_mode == "realtime":
             if self._vad.feed(pcm).utterance_ended:
                 await self._end_of_utterance()
+
+    def _barge_in_allowed(self) -> bool:
+        # Iba v režime realtime: firmvér vtedy počas hovorenia nechá zapnuté spracovanie
+        # hlasu s potlačením ozveny (AEC). Bez AEC by robot prerušil sám seba.
+        return self.settings.barge_in and self.listen_mode == "realtime"
+
+    async def _feed_barge_in(self, pcm: bytes) -> None:
+        self._barge_pcm.extend(pcm)
+        max_bytes = self.uplink.sample_rate * 2 * 2  # stačia posledné ~2 s
+        if len(self._barge_pcm) > max_bytes:
+            del self._barge_pcm[:-max_bytes]
+        if not self._barge_vad.feed(pcm).speech_started:
+            return
+        log.info("barge-in: dieťa hovorí počas odpovede, prerušujem")
+        heard = bytes(self._barge_pcm)
+        self.barge_ins += 1
+        await self.abort("barge_in")
+        # pokračujeme v počúvaní s audiom, ktoré už prišlo (začiatok novej otázky)
+        self._start_listening()
+        self._pcm.extend(heard)
+        self._vad.feed(heard)
 
     async def close(self) -> None:
         for t in list(self._bg_tasks):
@@ -155,6 +190,7 @@ class Session:
                                     self.uplink.frame_duration)
         if self.uplink.sample_rate != 16000:
             self._vad = build_endpointer(self.settings, self.uplink.sample_rate)
+            self._barge_vad = self._new_barge_vad(self.uplink.sample_rate)
         self.state = State.IDLE
         await self._send_json(proto.server_hello(self.session_id, self.downlink))
         log.info("hello od zariadenia %s, protokol v%d, uplink %s",
@@ -207,13 +243,15 @@ class Session:
 
     async def abort(self, reason: str = "") -> None:
         log.info("abort (%s)", reason)
+        # stav si zapamätáme pred zrušením – blok ``finally`` v otočke ho prepíše
+        was_speaking = self.state == State.SPEAKING
         if self._turn_task and not self._turn_task.done():
             self._turn_task.cancel()
             try:
                 await self._turn_task
             except (asyncio.CancelledError, Exception):
                 pass
-        if self.state == State.SPEAKING:
+        if was_speaking:
             await self._send_json(proto.tts_state(self.session_id, "stop"))
         self.state = State.IDLE
 
@@ -267,6 +305,8 @@ class Session:
                 m.sentences += 1
                 reply_parts.append(sentence)
                 if not started:
+                    self._barge_vad.reset()
+                    self._barge_pcm.clear()
                     self.state = State.SPEAKING
                     await self._send_json(proto.tts_state(self.session_id, "start"))
                     await self._emotion("happy", "🙂")

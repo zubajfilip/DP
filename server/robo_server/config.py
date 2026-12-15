@@ -85,6 +85,10 @@ class Settings(BaseSettings):
     # --- správanie relácie ---
     greeting_on_wake: str = ""  # napr. "Ahoj, počúvam ťa." – prázdne = bez pozdravu
     send_emotions: bool = True  # posielať zariadeniu {"type":"llm","emotion":...} pre displej
+    # Barge-in: v režime ``realtime`` (firmvér s AEC) posiela zariadenie mikrofón aj počas
+    # hovorenia; keď v ňom VAD zachytí reč, server prestane hovoriť a počúva novú otázku.
+    barge_in: bool = True
+    barge_in_min_speech_ms: int = 400  # prísnejšie ako bežný VAD – zvyšky ozveny nesmú prerušiť
     topic_log_enabled: bool = True  # FR-08: po otočke klasifikovať tému (iba kategória)
 
     # --- výstupná kontrola odpovede (VO2, druhá vrstva za systémovým promptom) ---
