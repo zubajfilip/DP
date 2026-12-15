@@ -46,3 +46,25 @@ async def test_gemini_tts_returns_pcm_and_requests_audio():
     assert cfg.response_modalities == ["AUDIO"]
     assert cfg.speech_config.voice_config.prebuilt_voice_config.voice_name == "Kore"
     assert tts.sample_rate == 24000
+
+
+async def test_gemini_tts_streaming_aligns_samples():
+    s = _settings()
+    s.gemini_tts_stream = True
+    tts = GeminiTTS(s)
+
+    def chunk(b):
+        part = SimpleNamespace(inline_data=SimpleNamespace(data=b))
+        return SimpleNamespace(candidates=[SimpleNamespace(content=SimpleNamespace(parts=[part]))])
+
+    class StreamModels:
+        async def generate_content_stream(self, **kw):
+            async def gen():
+                for b in (b"\x01\x00\x02", b"\x00\x03\x00"):
+                    yield chunk(b)
+            return gen()
+
+    tts._client = SimpleNamespace(aio=SimpleNamespace(models=StreamModels()))
+    out = [c async for c in tts.synthesize("Ahoj")]
+    assert b"".join(out) == b"\x01\x00\x02\x00\x03\x00"
+    assert all(len(c) % 2 == 0 for c in out)

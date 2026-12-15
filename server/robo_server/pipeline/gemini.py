@@ -53,6 +53,7 @@ class GeminiTTS:
         self._model = settings.gemini_tts_model
         self._voice = settings.gemini_tts_voice
         self._style = settings.gemini_tts_style
+        self._stream = settings.gemini_tts_stream
         self.sample_rate = 24000
 
     async def synthesize(self, text: str) -> AsyncIterator[bytes]:
@@ -67,8 +68,29 @@ class GeminiTTS:
                 )
             ),
         )
+        if self._stream:
+            carry = b""
+            stream = await self._client.aio.models.generate_content_stream(
+                model=self._model, contents=prompt, config=cfg)
+            async for chunk in stream:
+                for part in _parts(chunk):
+                    data = carry + part
+                    cut = len(data) - len(data) % 2
+                    carry = data[cut:]
+                    if cut:
+                        yield data[:cut]
+            return
         resp = await self._client.aio.models.generate_content(model=self._model, contents=prompt, config=cfg)
-        for part in resp.candidates[0].content.parts:
+        for data in _parts(resp):
+            yield data[: len(data) - len(data) % 2]
+
+
+def _parts(resp) -> list[bytes]:
+    out = []
+    for cand in resp.candidates or []:
+        if not cand.content or not cand.content.parts:
+            continue
+        for part in cand.content.parts:
             if part.inline_data and part.inline_data.data:
-                data = part.inline_data.data
-                yield data[: len(data) - len(data) % 2]
+                out.append(part.inline_data.data)
+    return out

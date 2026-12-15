@@ -41,3 +41,9 @@ Zvážiť vypnutie tejto voľby vo firmvéri.
 
 ## D7 – Logujú sa iba časy, nie obsah
 `logs/turns.jsonl` obsahuje latencie a dĺžky, nie text otázok ani odpovedí (NFR-03/04).
+
+## D8 – Ticho sa neposiela do ASR
+Ak v režime `auto` VAD nezachytí reč a záznam skončí iba po max. dĺžke, zvuk sa do ASR neposiela.
+Koenecke et al. (FAccT 2024, „Careless Whisper“, arXiv:2402.08021) ukázali, že Whisper pri ~1 %
+prepisov vymýšľa celé vety a ~38 % takých halucinácií obsahovalo škodlivý obsah; častejšie pri
+nahrávkach s dlhšími úsekmi bez reči. Pre deti nechceme, aby sa vymyslený text dostal do LLM.

@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     gemini_asr_model: str = "gemini-2.5-flash"
     gemini_tts_model: str = "gemini-2.5-flash-preview-tts"
     gemini_tts_voice: str = "Kore"
+    gemini_tts_stream: bool = False  # streamovaná syntéza (nižšia latencia) – zapnúť po overení s kľúčom
     # Gemini TTS sa dá riadiť prirodzeným jazykom (štýl reči); prázdne = bez inštrukcie
     gemini_tts_style: str = "Povedz pokojne a priateľsky, ako keď hovoríš s malým dieťaťom"
 
