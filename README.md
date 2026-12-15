@@ -71,5 +71,7 @@ Každý krok sa dá prepnúť v `.env` – podrobnosti a ceny v [docs/providers.
 | krok | podľa DP | bezplatná náhrada na testovanie |
 |---|---|---|
 | ASR | OpenAI `whisper-1` | Groq `whisper-large-v3-turbo` (free tier), lokálne faster-whisper |
-| LLM | OpenAI `gpt-4o` | Gemini (free tier, OpenAI-kompatibilné API), Groq, lokálne Ollama |
+| LLM | OpenAI `gpt-4o` | Groq `openai/gpt-oss-120b` (free tier), lokálne Ollama; Gemini iba na vývoj s dospelým |
 | TTS | ElevenLabs Multilingual v2 | lokálne Piper `sk_SK-lili-medium`, OpenAI TTS |
+
+**Pozor:** podmienky Gemini API zakazujú použitie v službe pre deti – [D17](docs/decisions.md).
