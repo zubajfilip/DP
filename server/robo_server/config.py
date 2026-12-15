@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     llm_api_key: str = ""  # prázdne = openai_api_key
     llm_model: str = "gpt-4o"
     llm_temperature: float = 0.6
+    # OpenAI-kompatibilný ``reasoning_effort``; Gemini 2.5 Flash: "none" vypne premýšľanie,
+    # ktoré inak zvyšuje latenciu aj spotrebu tokenov. Prázdne = neposielať (default modelu).
+    llm_reasoning_effort: str = ""
     llm_max_tokens: int = 200
     openai_tts_model: str = "gpt-4o-mini-tts"
     openai_tts_voice: str = "alloy"
@@ -47,6 +50,9 @@ class Settings(BaseSettings):
     # --- Gemini (natívne API; LLM ide cez OpenAI-kompatibilné rozhranie, pozri .env.example) ---
     gemini_api_key: str = ""
     gemini_asr_model: str = "gemini-2.5-flash"
+    # Prepis nepotrebuje „premýšľanie“; 0 ho pri Gemini 2.5 Flash vypne (nižšia latencia).
+    # -1 = nastavenie modelu (pre modely, ktoré vypnutie nepodporujú, napr. 2.5 Pro).
+    gemini_asr_thinking_budget: int = 0
     gemini_tts_model: str = "gemini-2.5-flash-preview-tts"
     gemini_tts_voice: str = "Kore"
     gemini_tts_stream: bool = False  # streamovaná syntéza (nižšia latencia) – zapnúť po overení s kľúčom

@@ -96,3 +96,11 @@ recording-specific vocabulary“ (OpenAI, Speech to text guide); Groq odporúča
 nahrávky a použiť ho na štýl a pravopis (console.groq.com/docs/speech-to-text). Predvolene posielame
 krátku slovenskú vetu s menom asistenta (`ROBO_ASR_PROMPT`), čo má pomôcť so slovenským pravopisom
 a menom „Mimi“. Prínos treba overiť – `tools/wer_eval.py` spustiť s promptom aj s `ROBO_ASR_PROMPT=`.
+
+## D14 – Vypnuté „premýšľanie“ pri Gemini 2.5 Flash
+Gemini 2.5 Flash predvolene premýšľa (thinking), čo pri krátkych detských odpovediach iba zvyšuje
+latenciu. Pre prepis reči posielame `thinking_budget=0` (`ROBO_GEMINI_ASR_THINKING_BUDGET`), pre LLM
+cez OpenAI-kompatibilné API voliteľne `reasoning_effort` (`ROBO_LLM_REASONING_EFFORT=none`).
+Podľa dokumentácie Gemini OpenAI compatibility: „If you want to disable thinking, you can set
+`reasoning_effort` to "none" for 2.5 models“ a „Reasoning cannot be turned off for Gemini 2.5 Pro
+or 3 models“ – pri nich treba použiť `low`. Vplyv na latenciu zmerať (H1).

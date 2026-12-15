@@ -32,6 +32,7 @@ class GeminiASR:
     def __init__(self, settings: Settings):
         self._client = _client(settings)
         self._model = settings.gemini_asr_model
+        self._thinking_budget = settings.gemini_asr_thinking_budget
 
     async def transcribe(self, pcm: bytes, sample_rate: int) -> str:
         from google.genai import types
@@ -40,7 +41,11 @@ class GeminiASR:
         resp = await self._client.aio.models.generate_content(
             model=self._model,
             contents=[types.Part.from_bytes(data=wav, mime_type="audio/wav"), ASR_PROMPT],
-            config=types.GenerateContentConfig(temperature=0),
+            config=types.GenerateContentConfig(
+                temperature=0,
+                thinking_config=(types.ThinkingConfig(thinking_budget=self._thinking_budget)
+                                 if self._thinking_budget >= 0 else None),
+            ),
         )
         return (resp.text or "").strip()
 
