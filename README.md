@@ -23,16 +23,20 @@ nie je nutné prepisovať, stačí ho nasmerovať na náš server.
 | cesta | obsah |
 |---|---|
 | `server/robo_server/protocol/` | správy WebSocket protokolu XiaoZhi (hello, listen, stt, tts, binárne v1–v3) |
-| `server/robo_server/audio/` | Opus kodek, WAV, prevzorkovanie, energetický VAD |
-| `server/robo_server/pipeline/` | poskytovatelia ASR / LLM / TTS a delenie odpovede na vety |
+| `server/robo_server/audio/` | Opus kodek, WAV, prevzorkovanie, energetický a Silero VAD |
+| `server/robo_server/pipeline/` | poskytovatelia ASR / LLM / TTS (OpenAI, Groq, Gemini, ElevenLabs, Piper, lokálny Whisper), delenie na vety, výstupná kontrola (`guard.py`), klasifikácia tém, povely (`intents.py`) |
+| `server/robo_server/device_mcp.py` | MCP klient pre nástroje firmvéru (hlasitosť) |
+| `server/robo_server/storage.py` | SQLite: profil dieťaťa (vek, záujmy) a log tém bez obsahu pre rodiča |
 | `server/robo_server/prompts/` | systémový prompt (z kapitoly Návrh) |
 | `server/robo_server/session.py` | stavový automat jedného zariadenia (jedna konverzačná otočka) |
-| `server/robo_server/main.py` | FastAPI aplikácia (`/xiaozhi/ota/`, `/xiaozhi/v1/`, `/health`) |
+| `server/robo_server/main.py` | FastAPI aplikácia (`/xiaozhi/ota/`, `/xiaozhi/v1/`, `/health`, rodičovská stránka `/rodic` a API) |
 | `server/robo_server/metrics.py` | časy krokov každej otočky → `logs/turns.jsonl` (H1) |
 | `tools/fake_device.py` | simulátor zariadenia: pošle WAV, zmeria latenciu |
-| `tools/safety_eval/` | 100 testovacích promptov + vyhodnotenie (H2) |
+| `tools/safety_eval/` | 100 testovacích promptov + vyhodnotenie (H2), aj s výstupnou kontrolou |
+| `tools/wer_eval.py`, `tools/vad_compare.py`, `tools/tts_samples.py` | WER, porovnanie VAD, ukážky TTS |
+| `tools/wakeword/` | syntetické vzorky prebúdzacieho slova „Ahoj Mimi“ |
 | `firmware/` | ako zostaviť a nasmerovať firmvér XiaoZhi na náš server |
-| `docs/` | architektúra, poskytovatelia a ich ceny, rozhodnutia |
+| `docs/` | architektúra, poskytovatelia, rozhodnutia (D1–D11), prvé spustenie, prebúdzacie slovo |
 | `TODO.md` | čo ešte treba spraviť + otvorené otázky |
 
 ## Rýchly štart
