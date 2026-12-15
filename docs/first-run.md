@@ -28,6 +28,17 @@ ROBO_PUBLIC_WS_URL=ws://192.168.1.23:8000/xiaozhi/v1/
 
 (Ak ju nenastavíš, server ju odvodí z adresy, na ktorú sa doska pripojila – zvyčajne to tiež funguje.)
 
+## 1b. Skúška vlastným hlasom bez dosky
+Kým doska nie je pripravená, notebook môže hrať úlohu zariadenia (rovnaký protokol, Opus):
+
+```bash
+pip install sounddevice websockets
+python tools/mic_client.py              # Enter = začni, Enter = koniec otázky
+python tools/mic_client.py --mode auto  # koniec otázky určí VAD na serveri
+```
+Ak toto funguje, server a poskytovatelia sú v poriadku a prípadný problém s doskou
+je v sieti alebo konfigurácii firmvéru.
+
 ## 2. Nasmerovanie dosky na server – bez prekompilovania firmvéru
 
 Aktuálny firmvér xiaozhi-esp32 má v konfiguračnom portáli Wi-Fi pole **„Vlastná URL OTA“**
