@@ -2,17 +2,30 @@
 
 Cieľ: doska XiaoZhi ESP32-S3 sa po prebudení pripojí na náš server na Macu a odpovie.
 
+## 0. Účty a kľúče (variant D – Groq + Piper, predvolený)
+
+1. Účet na https://console.groq.com → **API Keys** → vytvor kľúč (`gsk_...`).
+2. V konzole Groq **Data Controls** zapni **Zero Data Retention** (dostupné všetkým zákazníkom podľa
+   console.groq.com/docs/your-data; dôvod v `docs/decisions.md` D17).
+3. Kľúč vlož do `server/.env` do `ROBO_ASR_API_KEY` aj `ROBO_LLM_API_KEY` (rovnaký kľúč).
+4. Hlas Piper: `tools/download_models.sh` (stiahne `sk_SK-lili-medium` do `server/models/`)
+   a `pip install -e ".[local]"`.
+5. **Kontrola bez dosky:** `robo-check` – pošle otázku do LLM, odpoveď syntetizuje a prepis
+   pošle späť do Whisperu. Pri každom kroku vypíše OK/CHYBA a čas. Ak LLM vráti prázdnu
+   odpoveď, zvýš `ROBO_LLM_MAX_TOKENS` (gpt-oss premýšľa pred odpoveďou).
+
 ## 1. Server na Macu
 
 ```bash
 brew install opus                      # systémová knižnica pre opuslib
 cd ~/Desktop/DP/DP                     # lokálny klon repozitára
-git fetch origin && git checkout claude/project-thread-ms4i3g   # (alebo main po zlúčení PR)
+git fetch origin && git checkout main && git pull
 cd server
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev,gemini]"         # + ".[local]" pre Piper / faster-whisper / Silero
-cp .env.example .env                   # vyplň variant (bez kľúčov: ROBO_*_PROVIDER=fake)
+pip install -e ".[dev,local]"          # local = Piper (TTS); ".[gemini]" iba pre vývojové varianty
+cp .env.example .env                   # predvolený variant D; doplň Groq kľúč (sekcia 0)
 pytest -q                              # malo by prejsť všetko
+robo-check                             # overí kľúče: LLM -> TTS -> ASR
 robo-server                            # počúva na 0.0.0.0:8000
 ```
 
@@ -55,6 +68,17 @@ V logu servera by sa malo objaviť `OTA dotaz od <MAC> ...` a po prebudení `zar
 
 > Ak má doska starší firmvér bez tohto poľa, treba nahrať novší – buď hotový binárny súbor podľa
 > „Beginner's Firmware Flashing Guide“ (odkaz v README firmvéru), alebo zostaviť podľa `firmware/README.md`.
+
+### Ktorú dosku mám?
+Netreba to vedieť vopred: pri prvom `OTA dotaz` server vypíše `User-Agent` zariadenia v tvare
+`<typ-dosky>/<verzia-firmvéru>` (napr. `bread-compact-wifi/2.5.4`; formát podľa `docs/ota.md`
+v repozitári 78/xiaozhi-esp32). Typ dosky treba poznať iba pri vlastnom zostavení firmvéru
+(prebúdzacie slovo „Ahoj Mimi“, `docs/wake-word.md`).
+
+### Displej a diakritika
+Text na displeji (prepis, titulky) kreslí font zariadenia. Ak niektoré písmená s diakritikou
+chýbajú, firmvér pozná rozšírenie `glyph_push`, cez ktoré server môže chýbajúce znaky poslať
+(`docs/glyph-push.md` vo firmvéri). Náš server ho zatiaľ neimplementuje (TODO) – hlas to neovplyvní.
 
 ## 3. Prvý rozhovor
 
