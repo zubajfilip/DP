@@ -173,3 +173,12 @@ a princíp minimalizácie údajov (GDPR čl. 5 ods. 1 písm. c) hovorí posiela�
 potrebné. Personalizáciu vekom a záujmami to neovplyvní. Meno sa oreže na 30 znakov a jeden riadok.
 FR-09 v návrhu znie „rozpozná meno dieťaťa“; ak by to znamenalo rozpoznať dieťa podľa hlasu,
 išlo by o biometrický údaj na jednoznačnú identifikáciu (GDPR čl. 9) – to zámerne nerobíme.
+
+## D21 – Poistka: formátovanie a emócie sa nečítajú nahlas
+Požiadavka Filipa: emócie sa nesmú čítať. Prompt (FORMÁT VÝSTUPU) to modelu zakazuje, ale
+jazykové modely občas aj tak napíšu `*usmeje sa*`, `[smiech]`, emotikon alebo Markdown. Server
+preto pred TTS a pred správou na displej vetu prečistí (`pipeline/speech_text.py: speakable`):
+scénické poznámky v `*…*` a `[…]` vynechá celé, pri `**tučnom**` ponechá text, emotikony
+vynechá (° % § € ostávajú) a odstráni značky odrážok a nadpisov. Veta, z ktorej nezostane nič,
+sa preskočí. Počet upravených viet je v metrikách (`format_stripped`) – dá sa tak zmerať, ako
+často model pravidlo promptu porušuje (doplnkový údaj k VO2).

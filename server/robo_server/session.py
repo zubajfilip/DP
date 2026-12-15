@@ -27,6 +27,7 @@ from .metrics import MetricsSink, TurnMetrics, now_ms
 from .pipeline.asr import ASR
 from .pipeline.guard import GuardRunner, build_guard
 from .pipeline.hallucinations import clean_transcript, load_phrases
+from .pipeline.speech_text import speakable
 from .pipeline.intents import detect_volume_intent, is_unintelligible, new_volume
 from .pipeline.language import looks_czech
 from .pipeline.llm import LLM
@@ -326,6 +327,12 @@ class Session:
             started = False
             blocked = False
             async for sentence in sentences(fixed() if command_reply else tokens()):
+                spoken = speakable(sentence)
+                if spoken != sentence:
+                    m.extra["format_stripped"] = m.extra.get("format_stripped", 0) + 1
+                sentence = spoken
+                if not sentence or not any(ch.isalnum() for ch in sentence):
+                    continue  # veta bola iba emotikon / poznámka
                 if not m.t_first_sentence:
                     m.t_first_sentence = now_ms()
                 if self.guard.enabled:
