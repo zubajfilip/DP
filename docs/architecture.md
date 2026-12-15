@@ -5,7 +5,8 @@
 ```mermaid
 flowchart LR
   subgraph Zariadenie[XiaoZhi ESP32-S3 – firmvér xiaozhi-esp32]
-    WW[WakeNet] --> MIC[Mikrofón → Opus 16 kHz]
+    WW[WakeNet / MultiNet „Ahoj Mimi“] --> MIC[Mikrofón → Opus 16 kHz]
+    MCPD[MCP nástroje: hlasitosť, stav]
     SPK[Reproduktor ← Opus 24 kHz]
     DISP[Displej – emócie]
   end
@@ -15,13 +16,18 @@ flowchart LR
     S[Session – stavový automat]
     VAD[VAD energy / Silero]
     ASR[ASR]
+    HAL[filter halucinácií + povely]
     LLM[LLM stream]
     SENT[delenie na vety]
+    GUARD[výstupná kontrola – voliteľná]
     TTS[TTS → Opus]
+    MEM[(pamäť podľa Device-Id, RAM 5 min)]
     DB[(SQLite: profil, témy)]
     API[/rodic + /api/devices/]
   end
-  MIC -- WebSocket --> WS --> S --> VAD --> ASR --> LLM --> SENT --> TTS --> S -- WebSocket --> SPK
+  MIC -- WebSocket --> WS --> S --> VAD --> ASR --> HAL --> LLM --> SENT --> GUARD --> TTS --> S -- WebSocket --> SPK
+  HAL -. hlasitosť .-> MCPD
+  S <--> MEM
   S -. emócie .-> DISP
   S <--> DB
   API <--> DB
@@ -66,4 +72,6 @@ sequenceDiagram
 `CONNECTED → IDLE → LISTENING → PROCESSING → SPEAKING → LISTENING (auto) / IDLE (manual)`
 
 Počas `PROCESSING` a `SPEAKING` sa audio z mikrofónu zahadzuje (bez AEC by inak
-server počul vlastnú odpoveď). `abort` zo zariadenia zruší rozbehnutú otočku.
+server počul vlastnú odpoveď). Výnimka: v režime `realtime` (firmvér s AEC) server počas
+`SPEAKING` sleduje reč dieťaťa a pri nej odpoveď preruší (barge-in, D10). `abort` zo zariadenia
+zruší rozbehnutú otočku a server pošle `tts stop`.

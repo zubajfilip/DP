@@ -14,7 +14,9 @@ from pydantic import BaseModel, Field
 from . import __version__
 from .config import Settings, get_settings
 from .metrics import MetricsSink
+from .memory import MemoryStore
 from .pipeline.asr import build_asr
+from .pipeline.guard import build_guard
 from .pipeline.llm import build_llm
 from .pipeline.tts import build_tts
 from .session import Session
@@ -32,6 +34,32 @@ class ProfileIn(BaseModel):
     interests: str = Field("", max_length=200)
 
 
+def _tz_offset_min(tz: str = "Europe/Bratislava") -> int:
+    """Posun v minútach východne od UTC (firmvér ho pripočíta k času); 60 v zime, 120 v lete."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    try:
+        off = datetime.now(ZoneInfo(tz)).utcoffset()
+    except Exception:  # bez systémovej databázy časových pásiem (napr. slim Docker obraz)
+        return 60
+    return int(off.total_seconds() // 60) if off else 0
+
+
+def _uses_gemini(settings: Settings) -> bool:
+    return (settings.asr_provider == "gemini" or settings.tts_provider == "gemini"
+            or "generativelanguage.googleapis.com" in settings.llm_base_url
+            or "generativelanguage.googleapis.com" in settings.asr_base_url)
+
+
+def _warn_about_terms(settings: Settings) -> None:
+    if _uses_gemini(settings):
+        log.warning(
+            "POZOR: podmienky Gemini API (ai.google.dev/gemini-api/terms) zakazujú použitie v službe "
+            "určenej pre osoby mladšie ako 18 rokov alebo nimi pravdepodobne používanej. "
+            "Gemini používaj iba na vývoj, keď so zariadením hovorí dospelý (docs/decisions.md D17).")
+
+
 def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
                storage: Storage | None = None) -> FastAPI:
     settings = settings or get_settings()
@@ -41,6 +69,9 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
     app.state.asr = asr or build_asr(settings)
     app.state.llm = llm or build_llm(settings)
     app.state.tts = tts or build_tts(settings)
+    app.state.guard = build_guard(settings, app.state.llm)
+    app.state.memory = MemoryStore(settings.memory_ttl_s)
+    _warn_about_terms(settings)
     app.state.metrics = MetricsSink(settings.metrics_path)
     app.state.storage = storage or Storage(settings.db_path)
 
@@ -75,6 +106,7 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
     @app.delete("/api/devices/{device_id}", dependencies=[Depends(require_admin)])
     async def delete_device(device_id: str) -> dict:
         app.state.storage.delete_device_data(device_id)
+        app.state.memory.forget(device_id)
         return {"deleted": device_id}
 
     @app.get("/health")
@@ -106,7 +138,7 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
                  request.headers.get("device-id"), request.headers.get("user-agent"), current)
         return {
             "websocket": {"url": ws_url, "token": settings.device_token},
-            "server_time": {"timestamp": int(time.time() * 1000), "timezone_offset": 60},
+            "server_time": {"timestamp": int(time.time() * 1000), "timezone_offset": _tz_offset_min()},
             "firmware": {"version": current, "url": ""},
         }
 
@@ -132,6 +164,8 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
             device_id=ws.headers.get("device-id", ""),
             metrics=app.state.metrics,
             storage=app.state.storage,
+            guard=app.state.guard,
+            memory_store=app.state.memory,
         )
         log.info("zariadenie pripojené: %s", session.device_id)
         try:
@@ -157,11 +191,30 @@ def _ws_url_from_request(request: Request) -> str:
     return f"{scheme}://{request.url.netloc}{WS_PATH}"
 
 
+def lan_ip() -> str:
+    """IP adresa notebooku v LAN (UDP „connect“ nič neodosiela, iba vyberie rozhranie)."""
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        try:
+            sock.connect(("192.168.255.255", 1))
+            return sock.getsockname()[0]
+        except OSError:
+            return "127.0.0.1"
+
+
+def ota_hint(s: Settings) -> str:
+    host = s.host if s.host not in ("0.0.0.0", "::", "") else lan_ip()
+    return (f"Do poľa OTA vo Wi-Fi portáli zariadenia zadaj: http://{host}:{s.port}{OTA_PATH}"
+            + ("" if s.public_ws_url else f"  (zariadenie dostane ws://{host}:{s.port}{WS_PATH})"))
+
+
 def run() -> None:
     import uvicorn
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     s = get_settings()
+    log.info(ota_hint(s))
     uvicorn.run(create_app(s), host=s.host, port=s.port)
 
 

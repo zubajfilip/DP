@@ -7,8 +7,10 @@ venv/
 .pytest_cache/
 .ruff_cache/
 data/
+!server/robo_server/data/
 logs/
 *.wav
 !server/tests/fixtures/*.wav
 .DS_Store
 server/models/
+build/

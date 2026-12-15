@@ -38,16 +38,23 @@ neoveroval.
 
 ## Gemini – všetko jedným kľúčom
 
+> **Pozor (D17):** aktuálne podmienky Gemini API (účinné od 23. 3. 2026) zakazujú použitie v službe
+> určenej pre osoby mladšie ako 18 rokov alebo nimi pravdepodobne používanej. Gemini teda iba na vývoj.
+
 Podľa dokumentácie Gemini API (navštívené 15. 12. 2026):
-- **TTS** („Speech generation“) podporuje slovenčinu; výstup je 16-bit PCM, mono, 24 kHz;
-  štýl reči sa dá riadiť prirodzeným jazykom („Povedz pokojne a priateľsky…“).
+- **TTS** („Speech generation“): modely `gemini-3.8-flash-tts` a `gemini-3.8-flash-lite-tts` majú
+  slovenčinu v zozname; volajú sa cez rozhranie Interactions, unárne volanie vracia WAV, streamované
+  surové PCM 16-bit, mono, 24 kHz (vyžiadať sa dá aj `audio/l16`). Štýl reči sa zadáva ako
+  anotácia `speech_metadata` („pokojne a priateľsky…“). 30 hotových hlasov (napr. Kore, Puck, Leda).
   https://ai.google.dev/gemini-api/docs/speech-generation
-- **Prepis reči** („Audio transcription“) uvádza slovenčinu (`sk-SK`) medzi podporovanými jazykmi.
+- **Prepis reči** („Audio transcription“): špecializovaný model `gemini-3.5-transcribe` cez
+  Interactions, `transcription_config.language_codes=["sk-SK"]`, `custom_vocabulary` (do 1000 slov).
   https://ai.google.dev/gemini-api/docs/generate-content/transcribe
 - **LLM** cez OpenAI-kompatibilné rozhranie (pozri vyššie).
 
 Implementácia: `server/robo_server/pipeline/gemini.py` (balík `google-genai`, `pip install -e ".[gemini]"`).
-Názvy modelov sú v `.env` – Google ich často mení, aktuálne over v AI Studio.
+Názvy modelov sú v `.env` – Google ich často mení, aktuálne over v AI Studio. Modely 2.5 sú
+podľa AI Studio dostupné iba účtom, ktoré ich už používali (D15).
 **Zatiaľ netestované s reálnym kľúčom** (test iba proti schéme SDK).
 
 **Ochrana údajov (dôležité pre kapitolu o súkromí).** Podľa Gemini API Additional Terms of Service
@@ -69,5 +76,13 @@ Kokoro-82M (Apache-2.0) je kvalitný a malý TTS model, ale podporuje iba angli�
 ## Odporúčanie na začiatok
 
 Na vývoj a testovanie: **variant G (všetko Gemini)** ak bude študentský kľúč, inak
-**Groq ASR + Gemini LLM + Piper TTS** (variant B) – všetko zadarmo. ElevenLabs a GPT-4o zapnúť až na merania, ktoré pôjdu do práce,
+**Groq ASR + Gemini LLM + Piper TTS** (variant B) – všetko zadarmo. **Pozor:** Gemini iba vtedy,
+keď s prototypom hovorí dospelý (D17). Bezplatná možnosť bez Gemini je **variant D** (Groq ASR +
+Groq LLM `openai/gpt-oss-120b` + Piper, so Zero Data Retention) – slovenčinu LLM treba overiť. ElevenLabs a GPT-4o zapnúť až na merania, ktoré pôjdu do práce,
 aby výsledky zodpovedali navrhnutej architektúre (alebo upraviť návrh v práci).
+
+## Poznámka (15. 12. 2026): nový OpenAI model prepisu
+OpenAI dokumentácia (Speech to text) uvádza ako odporúčaný model `gpt-transcribe` (podporuje
+`prompt`, `keywords`, `languages`); `whisper-1` „poskytuje menej kontroly“. Keďže ide o
+OpenAI-kompatibilné API, dá sa vyskúšať iba zmenou `ROBO_ASR_MODEL` – cenu a podporu slovenčiny
+treba overiť pred použitím.

@@ -33,15 +33,45 @@ class Settings(BaseSettings):
     asr_api_key: str = ""  # prázdne = openai_api_key
     asr_model: str = "whisper-1"  # Groq: whisper-large-v3-turbo
     asr_language: str = "sk"
+    # Odstránenie slučiek a známych halucinácií Whisperu (Barański et al. 2025); prázdna cesta =
+    # zabudovaný zoznam robo_server/data/hallucinations.txt
+    asr_hallucination_filter: bool = True
+    asr_hallucination_phrases_path: str = ""
+    # Whisper: segment s no_speech_prob > prah A avg_logprob < prah je ticho (pravidlo z openai/whisper
+    # transcribe.py). Platí pre faster-whisper a pre modely *whisper* cez API s verbose_json (OpenAI, Groq).
+    asr_segment_filter: bool = True
+    asr_no_speech_threshold: float = 0.6
+    asr_logprob_threshold: float = -1.0
+    # Kontext pre Whisper (parameter ``prompt`` / ``initial_prompt``): pomáha so slovenským
+    # pravopisom a menom asistenta. {MENO} = assistant_name. Prázdne = bez promptu (pre porovnanie WER).
+    asr_prompt: str = "Dieťa sa po slovensky rozpráva s hlasovým asistentom {MENO}."
     llm_base_url: str = ""  # Gemini: https://generativelanguage.googleapis.com/v1beta/openai/
     llm_api_key: str = ""  # prázdne = openai_api_key
     llm_model: str = "gpt-4o"
+    llm_temperature: float = 0.6
+    # OpenAI-kompatibilný ``reasoning_effort``; Gemini 2.5 Flash: "none" vypne premýšľanie,
+    # ktoré inak zvyšuje latenciu aj spotrebu tokenov. Prázdne = neposielať (default modelu).
+    llm_reasoning_effort: str = ""
+    llm_max_tokens: int = 200
+    openai_tts_model: str = "gpt-4o-mini-tts"
+    openai_tts_voice: str = "alloy"
 
     # --- Gemini (natívne API; LLM ide cez OpenAI-kompatibilné rozhranie, pozri .env.example) ---
     gemini_api_key: str = ""
-    gemini_asr_model: str = "gemini-2.5-flash"
-    gemini_tts_model: str = "gemini-2.5-flash-preview-tts"
+    # ASR: ``interactions`` = špecializovaný model gemini-3.5-transcribe (sk-SK v zozname jazykov,
+    # podpora slovníka); ``generate_content`` = všeobecný model s pokynom na prepis.
+    gemini_asr_api: Literal["interactions", "generate_content"] = "interactions"
+    gemini_asr_model: str = "gemini-3.5-transcribe"
+    gemini_asr_language: str = "sk-SK"
+    # Iba pre generate_content: 0 vypne „premýšľanie“ pri 2.5 Flash; -1 = default modelu
+    # (modely 3.x premýšľanie vypnúť nedovolia).
+    gemini_asr_thinking_budget: int = -1
+    # Gemini 3.8 TTS (slovenčina v zozname jazykov) ide cez rozhranie ``interactions``;
+    # staršie ``gemini-2.5-*-tts`` cez ``generate_content``.
+    gemini_tts_model: str = "gemini-3.8-flash-tts"
+    gemini_tts_api: Literal["interactions", "generate_content"] = "interactions"
     gemini_tts_voice: str = "Kore"
+    gemini_tts_stream: bool = False  # streamovaná syntéza (nižšia latencia) – zapnúť po overení s kľúčom
     # Gemini TTS sa dá riadiť prirodzeným jazykom (štýl reči); prázdne = bez inštrukcie
     gemini_tts_style: str = "Povedz pokojne a priateľsky, ako keď hovoríš s malým dieťaťom"
 
@@ -52,10 +82,6 @@ class Settings(BaseSettings):
 
     # --- Piper TTS (lokálne, voliteľná závislosť ``.[local]``) ---
     piper_model_path: str = "models/sk_SK-lili-medium.onnx"
-    llm_temperature: float = 0.6
-    llm_max_tokens: int = 200
-    openai_tts_model: str = "gpt-4o-mini-tts"
-    openai_tts_voice: str = "alloy"
 
     # --- ElevenLabs ---
     elevenlabs_api_key: str = ""
@@ -84,7 +110,24 @@ class Settings(BaseSettings):
     # --- správanie relácie ---
     greeting_on_wake: str = ""  # napr. "Ahoj, počúvam ťa." – prázdne = bez pozdravu
     send_emotions: bool = True  # posielať zariadeniu {"type":"llm","emotion":...} pre displej
-    topic_log_enabled: bool = True  # FR-08: po otočke klasifikovať tému (iba kategória)
+    # Barge-in: v režime ``realtime`` (firmvér s AEC) posiela zariadenie mikrofón aj počas
+    # hovorenia; keď v ňom VAD zachytí reč, server prestane hovoriť a počúva novú otázku.
+    barge_in: bool = True
+    barge_in_min_speech_ms: int = 400  # prísnejšie ako bežný VAD – zvyšky ozveny nesmú prerušiť
+    topic_log_enabled: bool = True
+    # Ovládanie zariadenia cez jeho MCP nástroje (zatiaľ iba hlasitosť, pevnými pravidlami)
+    device_tools: bool = True
+    volume_step: int = 20
+    volume_min: int = 20  # dieťa si nevypne zvuk úplne
+    volume_max: int = 90  # FR-08: po otočke klasifikovať tému (iba kategória)
+
+    # --- výstupná kontrola odpovede (VO2, druhá vrstva za systémovým promptom) ---
+    # none = len prompt; openai = bezplatné OpenAI Moderation API; llm = ten istý LLM ako sudca
+    output_guard: Literal["none", "openai", "llm"] = "none"
+    guard_model: str = "omni-moderation-latest"  # pre output_guard=openai
+    guard_timeout_s: float = 3.0
+    guard_fail_closed: bool = True  # pri chybe/timeoute kontroly vetu radšej nepovedať
+    guard_reply: str = "Na toto sa radšej opýtaj mamy alebo ocka. Chceš sa porozprávať o niečom inom?"
 
     # --- úložisko a rodičovské API ---
     db_path: str = "data/robo.db"
@@ -95,10 +138,28 @@ class Settings(BaseSettings):
     llm_first_token_timeout_s: float = 10.0
     api_max_retries: int = 1  # OpenAI SDK má default 2; pre latenciu stačí 1
     fallback_reply: str = "Prepáč, teraz ti neviem odpovedať. Skúsime to o chvíľu?"
+    # Keď prepis obsahuje iba vatové zvuky („ehm“, „hmm“) – dieťa mrmlalo. Bez LLM, bez rodu.
+    unclear_reply: str = "Prepáč, to mi ušlo. Povieš to ešte raz?"
 
     # --- pamäť a logy ---
+    # FR-09: krstné meno dieťaťa z rodičovského profilu do promptu. Predvolene vypnuté –
+    # meno je osobný údaj a odíde poskytovateľovi LLM (minimalizácia údajov, GDPR čl. 5 ods. 1 písm. c).
+    child_name_in_prompt: bool = False
     memory_max_turns: int = 8
+    memory_ttl_s: float = 300.0  # pamäť medzi prebudeniami (RAM, podľa Device-Id); 0 = iba spojenie
     metrics_path: str = "logs/turns.jsonl"
+
+
+def config_label(s: Settings) -> str:
+    """Krátky popis konfigurácie do metrík – podľa neho sa porovnávajú varianty A/B/C/G."""
+    asr_model = {"openai": s.asr_model, "gemini": s.gemini_asr_model,
+                 "local": s.local_whisper_model}.get(s.asr_provider, "")
+    tts_model = {"elevenlabs": s.elevenlabs_model, "openai": s.openai_tts_model,
+                 "gemini": s.gemini_tts_model, "piper": s.piper_model_path.rsplit("/", 1)[-1]
+                 }.get(s.tts_provider, "")
+    llm = s.llm_model if s.llm_provider != "fake" else "fake"
+    return (f"asr={s.asr_provider}:{asr_model}|llm={llm}|tts={s.tts_provider}:{tts_model}"
+            f"|vad={s.vad_provider}|guard={s.output_guard}")
 
 
 @lru_cache

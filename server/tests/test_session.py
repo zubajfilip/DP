@@ -174,3 +174,30 @@ def test_silence_in_auto_mode_is_not_sent_to_asr(settings):
             ws.send_bytes(f)
         _receive_until_tts_stop(ws)
     assert CountingASR.calls == 1
+
+
+async def test_wake_event_is_logged(tmp_path):
+    import json
+
+    from robo_server.metrics import MetricsSink
+
+    sink = MetricsSink(str(tmp_path / "turns.jsonl"))
+    e = sink.event("wake", session_id="s", text="Ahoj Mimi")
+    rows = [json.loads(x) for x in (tmp_path / "events.jsonl").read_text().splitlines()]
+    assert rows == [e] and rows[0]["event"] == "wake" and "ts" in rows[0]
+
+
+def test_emoji_only_reply_speaks_fallback_and_stars_are_not_read(settings):
+    for reply, expect in [("😊", settings.fallback_reply), ("*usmeje sa* Ahoj, ako sa máš?", "Ahoj, ako sa máš?")]:
+        app = _app(settings, llm=FakeLLM(reply))
+        with TestClient(app) as client, client.websocket_connect("/xiaozhi/v1/") as ws:
+            ws.send_text(json.dumps(HELLO))
+            sid = ws.receive_json()["session_id"]
+            ws.send_text(json.dumps({"session_id": sid, "type": "listen", "state": "start",
+                                     "mode": "manual"}))
+            for f in _frames(tone(600)):
+                ws.send_bytes(f)
+            ws.send_text(json.dumps({"session_id": sid, "type": "listen", "state": "stop"}))
+            msgs, audio = _receive_until_tts_stop(ws)
+        spoken = [m["text"] for m in msgs if m.get("state") == "sentence_start"]
+        assert " ".join(spoken) == expect and audio > 0

@@ -1,0 +1,8 @@
+# „Bag of hallucinations“ – frázy, ktoré Whisper vymýšľa na nahrávkach bez reči.
+# Postup podľa Barański et al. 2025 (arXiv:2501.11378): frázy sa zbierajú spustením ASR
+# nad nahrávkami bez reči a ponechajú sa tie, ktoré sa opakujú (tools/build_hallucination_list.py).
+# Nasledujúce sú anglické príklady uvedené v tom článku; slovenské treba doplniť z vlastných dát.
+# Jeden riadok = jedna fráza, porovnáva sa bez ohľadu na veľkosť písmen a interpunkciu.
+thank you
+thanks for watching
+subtitles by the amara org community

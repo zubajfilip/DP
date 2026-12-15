@@ -26,6 +26,7 @@ class OpenAIChatLLM:
         self._model = settings.llm_model
         self._temperature = settings.llm_temperature
         self._max_tokens = settings.llm_max_tokens
+        self._extra = {"reasoning_effort": settings.llm_reasoning_effort} if settings.llm_reasoning_effort else {}
 
     async def stream(self, messages: list[Message]) -> AsyncIterator[str]:
         resp = await self._client.chat.completions.create(
@@ -34,6 +35,7 @@ class OpenAIChatLLM:
             temperature=self._temperature,
             max_tokens=self._max_tokens,
             stream=True,
+            **self._extra,
         )
         async for chunk in resp:
             if chunk.choices and chunk.choices[0].delta.content:

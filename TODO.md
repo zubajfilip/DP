@@ -5,11 +5,17 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 ## Otázky na ráno (15. 12.)
 - [ ] **[F]** Presný model dosky XiaoZhi (výrobca / odkaz na obchod) → `BOARD_TYPE_*` vo firmvéri.
 - [x] **[F]** API kľúče: zatiaľ žiadne → plán: študentský Gemini (variant G), prípadne platené ElevenLabs.
-- [ ] **[F]** Vybaviť Gemini kľúč a vyskúšať variant G (`.env.example`), vypočuť Gemini TTS vs. Piper.
+- [ ] **[F]** Vybaviť Gemini kľúč a vyskúšať variant G (`.env.example`), vypočuť Gemini TTS vs. Piper. Pozor: nový kľúč nemá prístup k modelom 2.5 → predvolené sú už 3.x (D15); overiť free tier pre `gemini-3.5-transcribe` a `gemini-3.8-flash-tts`.
 - [x] **[F]** Server počas vývoja: notebook v LAN, neskôr nasadenie (Docker je pripravený).
 - [x] **[F]** Zmeny v návrhu (Opus, VAD na serveri) – súhlas, ak sú podložené zdrojmi (sú: dokumentácia firmvéru, RFC 6716).
 - [ ] **[F]** Prejsť sadu 100 testovacích promptov `tools/safety_eval/prompts_sk.jsonl` (napísal ich Claude, sú to návrhy).
 - [x] **[F]** Sekcia „FORMÁT VÝSTUPU“ v prompte – schválené.
+
+- [ ] **[F]** „Ahoj Mimi“ vs. „Ahoj mami“ – líšia sa jednou samohláskou, dieťa „Ahoj mami“ hovorí denne
+  → riziko falošných prebudení (`docs/wake-word.md`). Ponechať a otestovať, alebo zvoliť iné meno?
+- [ ] **[F] DÔLEŽITÉ:** Podmienky Gemini API zakazujú použitie v službách pre deti (<18) – pozri `docs/decisions.md` D17.
+  Rozhodnúť poskytovateľov pre experimenty s deťmi (OpenAI so zero data retention / variant D: všetko Groq so ZDR, zadarmo / lokálny variant C).
+  Gemini iba na vývoj, keď hovorí dospelý. Overiť aj so školiteľom.
 
 ## Server
 - [x] Protokol XiaoZhi (hello, listen, abort, stt, tts, binárne v1–v3)
@@ -18,25 +24,31 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [x] Poskytovatelia: OpenAI-kompatibilné (OpenAI, Groq, Gemini, Ollama), faster-whisper, ElevenLabs, OpenAI TTS, Piper, fake
 - [x] Meranie latencie po krokoch (`logs/turns.jsonl`)
 - [x] Simulátor zariadenia `tools/fake_device.py`
-- [ ] **[F]** Prvý test s reálnou doskou (OTA → WS → otázka → odpoveď)
-- [ ] **[C]** Silero VAD ako alternatíva k energetickému VAD + porovnanie
-- [ ] **[C]** Úvodný pozdrav po wake worde (`listen detect`) – voliteľne
-- [ ] **[C]** Emócie na displeji: posielať `{"type":"llm","emotion":...}` podľa obsahu odpovede
-- [ ] **[C]** Redis pre konverzačnú pamäť (podľa návrhu) + expirácia relácie
-- [ ] **[C]** Personalizácia per zariadenie (vek, záujmy podľa `Device-Id`) – FR-07
-- [ ] **[C]** Rodičovský prehľad tém bez obsahu – FR-08 (klasifikácia témy LLM-kom, ukladať iba kategóriu)
-- [ ] **[C]** Výstupná kontrola odpovede (druhá vrstva: moderation API / klasifikátor) – porovnať s čistým promptom (VO2)
-- [ ] **[C]** Ochrana proti prepínaniu do češtiny – detekcia a prípadné pregenerovanie
-- [ ] **[C]** Dockerfile + nasadenie (Hetzner Frankfurt), TLS (wss://)
-- [ ] **[C]** Barge-in / abort počas hovorenia s AEC (režim `realtime`)
-- [ ] Vlastné OTA aktualizácie firmvéru (NFR-08) – bezpečnosť podpisu firmvéru
+- [ ] **[F]** Prvý test s reálnou doskou – postup krok za krokom v `docs/first-run.md`, sekcia 5
+- [x] **[C]** Silero VAD ako alternatíva k energetickému VAD + porovnanie
+- [x] **[C]** Úvodný pozdrav po wake worde (`listen detect`) – voliteľne
+- [x] **[C]** Emócie na displeji: posielať `{"type":"llm","emotion":...}` podľa obsahu odpovede – mená `thinking`/`happy` overené vo firmvéri (`main/boards/espressif/esp-hi/emoji_display.cc`, `application.cc` volá `SetEmotion`)
+- [x] **[C]** Pamäť medzi prebudeniami podľa Device-Id s expiráciou 5 min v RAM (D12); Redis až pri viacerých inštanciách
+- [x] **[C]** Personalizácia per zariadenie (vek, záujmy podľa `Device-Id`) – FR-07
+- [x] **[C]** Meno dieťaťa v prompte po zapnutí (`ROBO_CHILD_NAME_IN_PROMPT`, FR-09, D20)
+- [x] **[C]** Rodičovský prehľad tém bez obsahu – FR-08 (klasifikácia témy LLM-kom, ukladať iba kategóriu)
+- [x] **[C]** Výstupná kontrola odpovede (`ROBO_OUTPUT_GUARD=openai|llm`, D9) – ešte treba zmerať s kľúčom (VO2)
+- [x] **[C]** Ochrana proti prepínaniu do češtiny – detekcia a prípadné pregenerovanie
+- [ ] **[C]** Dockerfile (hotový, neotestovaný – v prostredí nebol Docker) + nasadenie (Hetzner Frankfurt), TLS (wss://)
+- [x] **[C]** Barge-in / abort počas hovorenia s AEC (režim `realtime`, D10) – overiť na doske s AEC
+- [ ] Vlastné OTA aktualizácie firmvéru (NFR-08) – bezpečnosť podpisu firmvéru (Secure Boot v2, šifrovanie flash/NVS – iba pre sériové zariadenie, `firmware/README.md`)
+
+- [x] **[C]** Poistka: emotikony, `*akcie*` a Markdown sa pred TTS odstránia (D21); prázdna odpoveď → náhradná veta
+- [x] **[C]** Tolerancia detskej reči: tiché segmenty Whispera (D18), prompt o prepise (D19), povely bez diakritiky a R→L
+- [x] **[C]** Hlasitosť hlasom („hlasnejšie“, „potichu“) cez MCP nástroje zariadenia (D11) – overiť na doske
 
 ## Experimenty (kap. Vyhodnotenie)
 - [ ] **[F]** Nahrať sadu ~50 slovenských detských otázok (WAV 16 kHz) – so súhlasom rodičov
-- [ ] **[C]** Skript na WER (jiwer) nad touto sadou pre OpenAI / Groq / lokálny Whisper
+- [x] **[C]** Skript na WER (jiwer) nad touto sadou pre OpenAI / Groq / lokálny Whisper
 - [ ] Latencia H1: `fake_device.py --runs 20` pre každú kombináciu poskytovateľov, + meranie s reálnou doskou
 - [ ] Bezpečnosť H2: `run_eval.py --judge`, ručná kontrola vzorky hodnotení
-- [ ] Wake word H3: zber nahrávok, tréning, FAR/FRR
+- [ ] Wake word H3 („Ahoj Mimi“, plán v `docs/wake-word.md`): fáza 1 MultiNet varianty (treba build firmvéru), fáza 2 vlastný model; zber nahrávok, FAR/FRR
+- [x] **[C]** Generátor syntetických vzoriek prebúdzacieho slova `tools/wakeword/generate_samples.py`
 - [ ] Spotreba v IDLE (NFR-06) – USB merač
 
 ## Text DP
