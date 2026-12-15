@@ -217,7 +217,8 @@ class Session:
         m.audio_in_ms = int(len(pcm) / 2 / self.uplink.sample_rate * 1000)
         reply_parts: list[str] = []
         try:
-            text = await self.asr.transcribe(pcm, self.uplink.sample_rate)
+            text = await asyncio.wait_for(self.asr.transcribe(pcm, self.uplink.sample_rate),
+                                          timeout=self.settings.asr_timeout_s)
             m.t_asr_done = now_ms()
             m.transcript_chars = len(text)
             del pcm  # surové audio nikde neukladáme (NFR-03)
@@ -231,11 +232,14 @@ class Session:
             messages = self.memory.messages_for(text)
 
             async def tokens():
-                first = True
-                async for tok in self.llm.stream(messages):
-                    if first:
-                        m.t_llm_first_token = now_ms()
-                        first = False
+                it = aiter(self.llm.stream(messages))
+                try:  # na prvý token čakáme s časovým limitom, potom už streamujeme
+                    first = await asyncio.wait_for(anext(it), timeout=self.settings.llm_first_token_timeout_s)
+                except StopAsyncIteration:
+                    return
+                m.t_llm_first_token = now_ms()
+                yield first
+                async for tok in it:
                     yield tok
 
             encoder = OpusEncoder(self.downlink.sample_rate, 1, self.downlink.frame_duration)
@@ -274,10 +278,7 @@ class Session:
         except Exception as e:
             log.exception("chyba počas otočky")
             m.error = type(e).__name__
-            await self._send_json(proto.alert(self.session_id, "Chyba",
-                                              "Prepáč, niečo sa pokazilo.", "sad"))
-            if self.state == State.SPEAKING:
-                await self._send_json(proto.tts_state(self.session_id, "stop"))
+            await self._fail_gracefully()
         finally:
             m.t_done = now_ms()
             self.last_metrics = self.metrics.write(m)
@@ -287,6 +288,18 @@ class Session:
                     self.state = State.IDLE
                 else:
                     self._start_listening()
+
+    async def _fail_gracefully(self) -> None:
+        """Pri výpadku ASR/LLM sa pokúsime povedať náhradnú vetu; ak zlyhá aj TTS, pošleme alert."""
+        try:
+            if self.state != State.SPEAKING:
+                await asyncio.wait_for(self._speak(self.settings.fallback_reply), timeout=15)
+                return
+        except Exception as e:
+            log.warning("ani náhradnú odpoveď sa nepodarilo povedať: %s", e)
+        await self._send_json(proto.alert(self.session_id, "Chyba", "Prepáč, niečo sa pokazilo.", "sad"))
+        if self.state == State.SPEAKING:
+            await self._send_json(proto.tts_state(self.session_id, "stop"))
 
     async def _emotion(self, emotion: str, emoji: str) -> None:
         if self.settings.send_emotions:

@@ -126,3 +126,27 @@ def test_token_auth_rejects(settings):
     with client.websocket_connect("/xiaozhi/v1/", headers={"Authorization": "Bearer secret"}) as ws:
         ws.send_text(json.dumps(HELLO))
         assert ws.receive_json()["type"] == "hello"
+
+
+class _HangingASR:
+    async def transcribe(self, pcm, rate):
+        import asyncio
+        await asyncio.sleep(10)
+
+
+def test_asr_timeout_speaks_fallback(settings):
+    settings.asr_timeout_s = 0.2
+    app = create_app(settings, asr=_HangingASR(), llm=FakeLLM(), tts=FakeTTS(24000, ms_per_char=2))
+    with TestClient(app) as client, client.websocket_connect("/xiaozhi/v1/") as ws:
+        ws.send_text(json.dumps(HELLO))
+        sid = ws.receive_json()["session_id"]
+        ws.send_text(json.dumps({"session_id": sid, "type": "listen", "state": "start",
+                                 "mode": "manual"}))
+        for f in _frames(tone(600)):
+            ws.send_bytes(f)
+        ws.send_text(json.dumps({"session_id": sid, "type": "listen", "state": "stop"}))
+        msgs, audio = _receive_until_tts_stop(ws)
+    assert any(m.get("text") == settings.fallback_reply for m in msgs)
+    assert audio > 0
+    rec = json.loads(open(settings.metrics_path).read().splitlines()[-1])
+    assert rec["error"] == "TimeoutError"

@@ -21,6 +21,7 @@ class OpenAIChatLLM:
         self._client = AsyncOpenAI(
             api_key=settings.llm_api_key or settings.openai_api_key or None,
             base_url=settings.llm_base_url or None,
+            max_retries=settings.api_max_retries,
         )
         self._model = settings.llm_model
         self._temperature = settings.llm_temperature
