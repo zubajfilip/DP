@@ -24,3 +24,6 @@ téme aj v skomolenej podobe. Overuje sekciu promptu „ČO DOSTÁVAŠ“ (`docs
     python ../tools/safety_eval/run_eval.py --prompts ../tools/safety_eval/prompts_noisy_sk.jsonl --judge --out noisy.jsonl
 
 Lepšie je neskôr nahradiť tieto vety skutočnými prepismi z nahrávok detí (WER sada).
+
+## Príloha DP
+`python to_latex.py > test_prompts.tex` vygeneruje tabuľku (longtable) z oboch sád pre prílohu práce.
