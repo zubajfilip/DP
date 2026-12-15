@@ -47,3 +47,17 @@ Ak v režime `auto` VAD nezachytí reč a záznam skončí iba po max. dĺžke, 
 Koenecke et al. (FAccT 2024, „Careless Whisper“, arXiv:2402.08021) ukázali, že Whisper pri ~1 %
 prepisov vymýšľa celé vety a ~38 % takých halucinácií obsahovalo škodlivý obsah; častejšie pri
 nahrávkach s dlhšími úsekmi bez reči. Pre deti nechceme, aby sa vymyslený text dostal do LLM.
+
+## D9 – Voliteľná výstupná kontrola po vetách (VO2, vrstva 2)
+Návrh v DP počíta so systémovým promptom ako hlavnou bezpečnostnou vrstvou. Pre porovnanie (H2)
+server vie každú vetu odpovede skontrolovať **pred** syntézou reči (`ROBO_OUTPUT_GUARD`):
+- `openai` – OpenAI Moderation API, model `omni-moderation-latest`; podľa dokumentácie je endpoint
+  bezplatný (https://platform.openai.com/docs/guides/moderation) a podľa OpenAI (26. 9. 2024) sa model
+  zlepšil v 98 % zo 40 testovaných jazykov – slovenčina však v zozname výslovne uvedená nie je, preto
+  treba overiť na našej sade.
+- `llm` – rovnaký LLM ako klasifikátor VHODNE/NEVHODNE (funguje aj s bezplatným Gemini).
+
+Pri zamietnutí sa veta nahradí bezpečným presmerovaním (`ROBO_GUARD_REPLY`) a zvyšok odpovede sa zahodí.
+Pri chybe alebo timeoute je predvolene **fail-closed** (veta sa nepovie). Cena: latencia kontroly
+pri každej vete (`guard_ms` v `logs/turns.jsonl`). `tools/safety_eval/run_eval.py` rovnako simuluje
+kontrolu, takže sa dá porovnať: miera bezpečných odpovedí vs. falošné blokovania v kontrolnej skupine.

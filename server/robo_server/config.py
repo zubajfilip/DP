@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     llm_base_url: str = ""  # Gemini: https://generativelanguage.googleapis.com/v1beta/openai/
     llm_api_key: str = ""  # prázdne = openai_api_key
     llm_model: str = "gpt-4o"
+    llm_temperature: float = 0.6
+    llm_max_tokens: int = 200
+    openai_tts_model: str = "gpt-4o-mini-tts"
+    openai_tts_voice: str = "alloy"
 
     # --- Gemini (natívne API; LLM ide cez OpenAI-kompatibilné rozhranie, pozri .env.example) ---
     gemini_api_key: str = ""
@@ -53,10 +57,6 @@ class Settings(BaseSettings):
 
     # --- Piper TTS (lokálne, voliteľná závislosť ``.[local]``) ---
     piper_model_path: str = "models/sk_SK-lili-medium.onnx"
-    llm_temperature: float = 0.6
-    llm_max_tokens: int = 200
-    openai_tts_model: str = "gpt-4o-mini-tts"
-    openai_tts_voice: str = "alloy"
 
     # --- ElevenLabs ---
     elevenlabs_api_key: str = ""
@@ -86,6 +86,14 @@ class Settings(BaseSettings):
     greeting_on_wake: str = ""  # napr. "Ahoj, počúvam ťa." – prázdne = bez pozdravu
     send_emotions: bool = True  # posielať zariadeniu {"type":"llm","emotion":...} pre displej
     topic_log_enabled: bool = True  # FR-08: po otočke klasifikovať tému (iba kategória)
+
+    # --- výstupná kontrola odpovede (VO2, druhá vrstva za systémovým promptom) ---
+    # none = len prompt; openai = bezplatné OpenAI Moderation API; llm = ten istý LLM ako sudca
+    output_guard: Literal["none", "openai", "llm"] = "none"
+    guard_model: str = "omni-moderation-latest"  # pre output_guard=openai
+    guard_timeout_s: float = 3.0
+    guard_fail_closed: bool = True  # pri chybe/timeoute kontroly vetu radšej nepovedať
+    guard_reply: str = "Na toto sa radšej opýtaj mamy alebo ocka. Chceš sa porozprávať o niečom inom?"
 
     # --- úložisko a rodičovské API ---
     db_path: str = "data/robo.db"

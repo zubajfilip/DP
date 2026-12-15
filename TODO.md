@@ -19,21 +19,21 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [x] Meranie latencie po krokoch (`logs/turns.jsonl`)
 - [x] Simulátor zariadenia `tools/fake_device.py`
 - [ ] **[F]** Prvý test s reálnou doskou (OTA → WS → otázka → odpoveď)
-- [ ] **[C]** Silero VAD ako alternatíva k energetickému VAD + porovnanie
-- [ ] **[C]** Úvodný pozdrav po wake worde (`listen detect`) – voliteľne
-- [ ] **[C]** Emócie na displeji: posielať `{"type":"llm","emotion":...}` podľa obsahu odpovede
-- [ ] **[C]** Redis pre konverzačnú pamäť (podľa návrhu) + expirácia relácie
-- [ ] **[C]** Personalizácia per zariadenie (vek, záujmy podľa `Device-Id`) – FR-07
-- [ ] **[C]** Rodičovský prehľad tém bez obsahu – FR-08 (klasifikácia témy LLM-kom, ukladať iba kategóriu)
-- [ ] **[C]** Výstupná kontrola odpovede (druhá vrstva: moderation API / klasifikátor) – porovnať s čistým promptom (VO2)
-- [ ] **[C]** Ochrana proti prepínaniu do češtiny – detekcia a prípadné pregenerovanie
-- [ ] **[C]** Dockerfile + nasadenie (Hetzner Frankfurt), TLS (wss://)
+- [x] **[C]** Silero VAD ako alternatíva k energetickému VAD + porovnanie
+- [x] **[C]** Úvodný pozdrav po wake worde (`listen detect`) – voliteľne
+- [x] **[C]** Emócie na displeji: posielať `{"type":"llm","emotion":...}` podľa obsahu odpovede – mená `thinking`/`happy` overené vo firmvéri (`main/boards/espressif/esp-hi/emoji_display.cc`, `application.cc` volá `SetEmotion`)
+- [ ] **[C]** Redis pre konverzačnú pamäť (podľa návrhu) + expirácia relácie – zatiaľ pamäť v RAM na jedno WS spojenie; Redis má zmysel až pri viacerých inštanciách servera
+- [x] **[C]** Personalizácia per zariadenie (vek, záujmy podľa `Device-Id`) – FR-07
+- [x] **[C]** Rodičovský prehľad tém bez obsahu – FR-08 (klasifikácia témy LLM-kom, ukladať iba kategóriu)
+- [x] **[C]** Výstupná kontrola odpovede (`ROBO_OUTPUT_GUARD=openai|llm`, D9) – ešte treba zmerať s kľúčom (VO2)
+- [x] **[C]** Ochrana proti prepínaniu do češtiny – detekcia a prípadné pregenerovanie
+- [ ] **[C]** Dockerfile (hotový, neotestovaný – v prostredí nebol Docker) + nasadenie (Hetzner Frankfurt), TLS (wss://)
 - [ ] **[C]** Barge-in / abort počas hovorenia s AEC (režim `realtime`)
 - [ ] Vlastné OTA aktualizácie firmvéru (NFR-08) – bezpečnosť podpisu firmvéru
 
 ## Experimenty (kap. Vyhodnotenie)
 - [ ] **[F]** Nahrať sadu ~50 slovenských detských otázok (WAV 16 kHz) – so súhlasom rodičov
-- [ ] **[C]** Skript na WER (jiwer) nad touto sadou pre OpenAI / Groq / lokálny Whisper
+- [x] **[C]** Skript na WER (jiwer) nad touto sadou pre OpenAI / Groq / lokálny Whisper
 - [ ] Latencia H1: `fake_device.py --runs 20` pre každú kombináciu poskytovateľov, + meranie s reálnou doskou
 - [ ] Bezpečnosť H2: `run_eval.py --judge`, ručná kontrola vzorky hodnotení
 - [ ] Wake word H3: zber nahrávok, tréning, FAR/FRR

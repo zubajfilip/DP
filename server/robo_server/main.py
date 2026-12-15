@@ -15,6 +15,7 @@ from . import __version__
 from .config import Settings, get_settings
 from .metrics import MetricsSink
 from .pipeline.asr import build_asr
+from .pipeline.guard import build_guard
 from .pipeline.llm import build_llm
 from .pipeline.tts import build_tts
 from .session import Session
@@ -41,6 +42,7 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
     app.state.asr = asr or build_asr(settings)
     app.state.llm = llm or build_llm(settings)
     app.state.tts = tts or build_tts(settings)
+    app.state.guard = build_guard(settings, app.state.llm)
     app.state.metrics = MetricsSink(settings.metrics_path)
     app.state.storage = storage or Storage(settings.db_path)
 
@@ -132,6 +134,7 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
             device_id=ws.headers.get("device-id", ""),
             metrics=app.state.metrics,
             storage=app.state.storage,
+            guard=app.state.guard,
         )
         log.info("zariadenie pripojené: %s", session.device_id)
         try:

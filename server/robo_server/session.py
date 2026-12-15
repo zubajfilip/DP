@@ -24,6 +24,7 @@ from .config import Settings
 from .memory import ConversationMemory
 from .metrics import MetricsSink, TurnMetrics, now_ms
 from .pipeline.asr import ASR
+from .pipeline.guard import GuardRunner, build_guard
 from .pipeline.language import looks_czech
 from .pipeline.llm import LLM
 from .pipeline.sentences import sentences
@@ -60,6 +61,7 @@ class Session:
         metrics: MetricsSink | None = None,
         pace_audio: bool = True,
         storage: Storage | None = None,
+        guard: GuardRunner | None = None,
     ):
         self.settings = settings
         self.asr, self.llm, self.tts = asr, llm, tts
@@ -68,6 +70,7 @@ class Session:
         self.metrics = metrics or MetricsSink(None)
         self.pace_audio = pace_audio
         self.storage = storage
+        self.guard = guard or build_guard(settings, llm)
         self._bg_tasks: set[asyncio.Task] = set()
 
         self.session_id = str(uuid.uuid4())
@@ -249,9 +252,18 @@ class Session:
             encoder = OpusEncoder(self.downlink.sample_rate, 1, self.downlink.frame_duration)
             clock = _Pacer(self.downlink.frame_duration, enabled=self.pace_audio)
             started = False
+            blocked = False
             async for sentence in sentences(tokens()):
                 if not m.t_first_sentence:
                     m.t_first_sentence = now_ms()
+                if self.guard.enabled:
+                    t0 = now_ms()
+                    verdict = await self.guard.check(sentence, text)
+                    m.extra["guard_ms"] = m.extra.get("guard_ms", 0) + (now_ms() - t0)
+                    if not verdict.safe:
+                        log.warning("výstupná kontrola zamietla vetu (%s)", verdict.reason)
+                        m.extra["guard_blocked"] = verdict.reason or True
+                        sentence, blocked = self.settings.guard_reply, True
                 m.sentences += 1
                 reply_parts.append(sentence)
                 if not started:
@@ -264,6 +276,8 @@ class Session:
                     chunk = resample(chunk, self.tts.sample_rate, self.downlink.sample_rate)
                     for frame in encoder.feed(chunk):
                         await self._send_audio(frame, clock, m)
+                if blocked:
+                    break  # zvyšok odpovede zahodíme
             for frame in encoder.flush():
                 await self._send_audio(frame, clock, m)
             if started:
