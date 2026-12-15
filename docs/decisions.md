@@ -104,3 +104,15 @@ cez OpenAI-kompatibilné API voliteľne `reasoning_effort` (`ROBO_LLM_REASONING_
 Podľa dokumentácie Gemini OpenAI compatibility: „If you want to disable thinking, you can set
 `reasoning_effort` to "none" for 2.5 models“ a „Reasoning cannot be turned off for Gemini 2.5 Pro
 or 3 models“ – pri nich treba použiť `low`. Vplyv na latenciu zmerať (H1).
+
+## D15 – Gemini 3.x modely (2.5 nie sú dostupné pre nové účty)
+Podľa stránky modelov v AI Studio (stav 10/2026) sa modely 2.5 ďalej poskytujú, ale „access is
+limited to users who have used them before“; pre nové projekty odporúča 3.5 Flash-Lite / 3.8 Flash.
+Filip bude mať nový (študentský) kľúč, preto predvolené hodnoty:
+- ASR: `gemini-3.5-transcribe` cez rozhranie Interactions, `language_codes=["sk-SK"]` (slovenčina je
+  v zozname), meno asistenta ako `custom_vocabulary` (podľa dokumentácie Audio transcription),
+- TTS: `gemini-3.8-flash-tts` cez Interactions (slovenčina podporovaná), výstup si vyžiadame ako
+  surové PCM `audio/l16`, lebo unárne volanie predvolene vracia WAV,
+- LLM: `gemini-3.5-flash-lite` cez OpenAI-kompatibilné API s `reasoning_effort=low`.
+Staršie modely sú dostupné cez `ROBO_GEMINI_*_API=generate_content`. Bezplatné limity a ceny treba
+overiť v AI Studio – stránky, ktoré som čítal, ich pri týchto modeloch neuvádzali.

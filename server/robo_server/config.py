@@ -49,11 +49,18 @@ class Settings(BaseSettings):
 
     # --- Gemini (natívne API; LLM ide cez OpenAI-kompatibilné rozhranie, pozri .env.example) ---
     gemini_api_key: str = ""
-    gemini_asr_model: str = "gemini-2.5-flash"
-    # Prepis nepotrebuje „premýšľanie“; 0 ho pri Gemini 2.5 Flash vypne (nižšia latencia).
-    # -1 = nastavenie modelu (pre modely, ktoré vypnutie nepodporujú, napr. 2.5 Pro).
-    gemini_asr_thinking_budget: int = 0
-    gemini_tts_model: str = "gemini-2.5-flash-preview-tts"
+    # ASR: ``interactions`` = špecializovaný model gemini-3.5-transcribe (sk-SK v zozname jazykov,
+    # podpora slovníka); ``generate_content`` = všeobecný model s pokynom na prepis.
+    gemini_asr_api: Literal["interactions", "generate_content"] = "interactions"
+    gemini_asr_model: str = "gemini-3.5-transcribe"
+    gemini_asr_language: str = "sk-SK"
+    # Iba pre generate_content: 0 vypne „premýšľanie“ pri 2.5 Flash; -1 = default modelu
+    # (modely 3.x premýšľanie vypnúť nedovolia).
+    gemini_asr_thinking_budget: int = -1
+    # Gemini 3.8 TTS (slovenčina v zozname jazykov) ide cez rozhranie ``interactions``;
+    # staršie ``gemini-2.5-*-tts`` cez ``generate_content``.
+    gemini_tts_model: str = "gemini-3.8-flash-tts"
+    gemini_tts_api: Literal["interactions", "generate_content"] = "interactions"
     gemini_tts_voice: str = "Kore"
     gemini_tts_stream: bool = False  # streamovaná syntéza (nižšia latencia) – zapnúť po overení s kľúčom
     # Gemini TTS sa dá riadiť prirodzeným jazykom (štýl reči); prázdne = bez inštrukcie

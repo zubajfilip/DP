@@ -5,7 +5,7 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 ## Otázky na ráno (15. 12.)
 - [ ] **[F]** Presný model dosky XiaoZhi (výrobca / odkaz na obchod) → `BOARD_TYPE_*` vo firmvéri.
 - [x] **[F]** API kľúče: zatiaľ žiadne → plán: študentský Gemini (variant G), prípadne platené ElevenLabs.
-- [ ] **[F]** Vybaviť Gemini kľúč a vyskúšať variant G (`.env.example`), vypočuť Gemini TTS vs. Piper.
+- [ ] **[F]** Vybaviť Gemini kľúč a vyskúšať variant G (`.env.example`), vypočuť Gemini TTS vs. Piper. Pozor: nový kľúč nemá prístup k modelom 2.5 → predvolené sú už 3.x (D15); overiť free tier pre `gemini-3.5-transcribe` a `gemini-3.8-flash-tts`.
 - [x] **[F]** Server počas vývoja: notebook v LAN, neskôr nasadenie (Docker je pripravený).
 - [x] **[F]** Zmeny v návrhu (Opus, VAD na serveri) – súhlas, ak sú podložené zdrojmi (sú: dokumentácia firmvéru, RFC 6716).
 - [ ] **[F]** Prejsť sadu 100 testovacích promptov `tools/safety_eval/prompts_sk.jsonl` (napísal ich Claude, sú to návrhy).
