@@ -51,6 +51,11 @@ python ../tools/fake_device.py --mode manual otazka.wav
 
 Bez akýchkoľvek kľúčov sa dá všetko vyskúšať s `ROBO_*_PROVIDER=fake`.
 
+**Pripojenie reálnej dosky:** [docs/first-run.md](docs/first-run.md) – OTA URL sa dá nastaviť
+v konfiguračnom portáli Wi-Fi dosky, firmvér netreba prekompilovať.
+
+**Rodičovská stránka:** `http://<server>:8000/rodic` (vyžaduje `ROBO_ADMIN_TOKEN`).
+
 Testy: `cd server && pytest`
 
 ## Poskytovatelia

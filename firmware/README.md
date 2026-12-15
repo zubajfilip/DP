@@ -5,7 +5,10 @@ Vlastný firmvér zatiaľ nepíšeme – server implementuje jeho protokol.
 
 ## Nasmerovanie na náš server
 
-Firmvér po štarte volá **OTA URL** (`CONFIG_OTA_URL`, v menuconfig „Default OTA URL“).
+**Najjednoduchšie bez prekompilovania:** konfiguračný portál Wi-Fi má pole „Vlastná URL OTA“ –
+postup je v [docs/first-run.md](../docs/first-run.md).
+
+Alternatívne pri vlastnom zostavení: firmvér po štarte volá **OTA URL** (`CONFIG_OTA_URL`, v menuconfig „Default OTA URL“).
 Predvolená hodnota je `https://api.tenclass.net/xiaozhi/ota/` (cloud výrobcu) – treba ju
 zmeniť na náš server, napr. `http://192.168.1.10:8000/xiaozhi/ota/`.
 Náš endpoint vráti adresu WebSocketu (`/xiaozhi/v1/`) a token.
@@ -14,6 +17,7 @@ Postup (ESP-IDF podľa README firmvéru):
 
 ```bash
 git clone https://github.com/78/xiaozhi-esp32 && cd xiaozhi-esp32
+# firmvér vyžaduje ESP-IDF v6.0.1+ (odporúčaná vetva release/v6.1, podľa README firmvéru)
 idf.py set-target esp32s3
 idf.py menuconfig
 #  Xiaozhi Assistant → Default OTA URL       = http://<IP servera>:8000/xiaozhi/ota/
