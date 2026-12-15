@@ -52,3 +52,9 @@ Pri zostavení cez `scripts/build.py` sa jedna vlastná fráza berie z `CONFIG_C
 a zapíše do `index.json` v balíku assets (`multinet_model`). Viac variantov naraz (tolerancia
 voči skomoleniu) treba doplniť priamo do zoznamu `commands` v `index.json` – firmvér načíta
 všetky položky s akciou `wake`.
+
+## Bezpečnosť pri fyzickom prístupe (pre sériové zariadenie, nie prototyp)
+Firmvér ukladá heslo Wi-Fi aj `websocket.url`/`token` do NVS (`main/ota.cc`, `Settings("websocket")`)
+nešifrovane. Pre výrobu: Flash Encryption + NVS Encryption + Secure Boot v2 a vypnutý UART download
+mode (ESP-IDF dokumentácia pre ESP32-S3). Zapisuje sa do eFuse – **nevratné**, preto ho na vývojovej
+doske nezapíname.

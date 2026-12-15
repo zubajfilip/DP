@@ -33,7 +33,7 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [x] **[C]** Ochrana proti prepínaniu do češtiny – detekcia a prípadné pregenerovanie
 - [ ] **[C]** Dockerfile (hotový, neotestovaný – v prostredí nebol Docker) + nasadenie (Hetzner Frankfurt), TLS (wss://)
 - [x] **[C]** Barge-in / abort počas hovorenia s AEC (režim `realtime`, D10) – overiť na doske s AEC
-- [ ] Vlastné OTA aktualizácie firmvéru (NFR-08) – bezpečnosť podpisu firmvéru
+- [ ] Vlastné OTA aktualizácie firmvéru (NFR-08) – bezpečnosť podpisu firmvéru (Secure Boot v2, šifrovanie flash/NVS – iba pre sériové zariadenie, `firmware/README.md`)
 
 - [x] **[C]** Hlasitosť hlasom („hlasnejšie“, „potichu“) cez MCP nástroje zariadenia (D11) – overiť na doske
 
