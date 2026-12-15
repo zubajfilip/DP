@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     # zabudovaný zoznam robo_server/data/hallucinations.txt
     asr_hallucination_filter: bool = True
     asr_hallucination_phrases_path: str = ""
+    # Whisper: segment s no_speech_prob > prah A avg_logprob < prah je ticho (pravidlo z openai/whisper
+    # transcribe.py). Platí pre faster-whisper a pre modely *whisper* cez API s verbose_json (OpenAI, Groq).
+    asr_segment_filter: bool = True
+    asr_no_speech_threshold: float = 0.6
+    asr_logprob_threshold: float = -1.0
     # Kontext pre Whisper (parameter ``prompt`` / ``initial_prompt``): pomáha so slovenským
     # pravopisom a menom asistenta. {MENO} = assistant_name. Prázdne = bez promptu (pre porovnanie WER).
     asr_prompt: str = "Dieťa sa po slovensky rozpráva s hlasovým asistentom {MENO}."

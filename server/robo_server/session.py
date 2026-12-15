@@ -279,6 +279,8 @@ class Session:
             text = await asyncio.wait_for(self.asr.transcribe(pcm, self.uplink.sample_rate),
                                           timeout=self.settings.asr_timeout_s)
             m.t_asr_done = now_ms()
+            if getattr(self.asr, "dropped_segments", 0):
+                m.extra["asr_silent_segments"] = self.asr.dropped_segments
             if self.settings.asr_hallucination_filter and text:
                 cleaned = clean_transcript(text, load_phrases(self.settings.asr_hallucination_phrases_path))
                 if cleaned != text:

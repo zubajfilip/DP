@@ -145,3 +145,15 @@ ktoré používajú Gemini napriek tomuto zákazu.
 **Odporúčanie:** variant G (Gemini) iba na vývoj, keď s prototypom hovorí Filip. Pre experimenty
 s deťmi: OpenAI so ZDR, alebo Groq ASR so ZDR + LLM s povolením pre maloletých, alebo lokálny
 variant C. Server pri štarte s Gemini vypíše varovanie.
+
+## D18 – Vynechanie tichých segmentov podľa istoty Whispera
+Whisper vracia pre každý segment `no_speech_prob` a `avg_logprob`. Referenčná implementácia
+(`openai/whisper`, `whisper/transcribe.py`, predvolené `no_speech_threshold=0.6`,
+`logprob_threshold=-1.0`) segment preskočí, iba ak **obe** hodnoty ukazujú na ticho. Rovnaké
+pravidlo používame (`pipeline/asr.py: join_segments`) pre faster-whisper a pre modely `*whisper*`
+cez API s `response_format=verbose_json` (OpenAI `whisper-1`, Groq – pole sú zdokumentované na
+https://console.groq.com/docs/speech-to-text). `gpt-4o-transcribe` segmenty nevracia, tam sa
+filter nepoužije. Samotnú nízku istotu (`avg_logprob`) zámerne neberieme ako dôvod na zahodenie:
+detská a mrmlaná reč má istotu nižšiu, a dieťa by malo radšej dostať odpoveď alebo otázku
+„Povieš to ešte raz?“ (`intents.is_unintelligible`) než ticho. Prahy sa dajú zmeniť
+(`ROBO_ASR_NO_SPEECH_THRESHOLD`, `ROBO_ASR_LOGPROB_THRESHOLD`) a overiť na vlastných nahrávkach.

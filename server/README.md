@@ -31,6 +31,9 @@ varianty A / G / B / C). Zdôvodnenia volieb sú v [docs/decisions.md](../docs/d
 | `ROBO_ASR_LANGUAGE` | `'sk'` |
 | `ROBO_ASR_HALLUCINATION_FILTER` | `True` |
 | `ROBO_ASR_HALLUCINATION_PHRASES_PATH` | (prázdne) |
+| `ROBO_ASR_SEGMENT_FILTER` | `True` |
+| `ROBO_ASR_NO_SPEECH_THRESHOLD` | `0.6` |
+| `ROBO_ASR_LOGPROB_THRESHOLD` | `-1.0` |
 | `ROBO_ASR_PROMPT` | `'Dieťa sa po slovensky rozpráva s hlasovým …'` |
 | `ROBO_LLM_BASE_URL` | (prázdne) |
 | `ROBO_LLM_API_KEY` | (prázdne) |
