@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     asr_api_key: str = ""  # prázdne = openai_api_key
     asr_model: str = "whisper-1"  # Groq: whisper-large-v3-turbo
     asr_language: str = "sk"
+    # Odstránenie slučiek a známych halucinácií Whisperu (Barański et al. 2025); prázdna cesta =
+    # zabudovaný zoznam robo_server/data/hallucinations.txt
+    asr_hallucination_filter: bool = True
+    asr_hallucination_phrases_path: str = ""
     # Kontext pre Whisper (parameter ``prompt`` / ``initial_prompt``): pomáha so slovenským
     # pravopisom a menom asistenta. {MENO} = assistant_name. Prázdne = bez promptu (pre porovnanie WER).
     asr_prompt: str = "Dieťa sa po slovensky rozpráva s hlasovým asistentom {MENO}."

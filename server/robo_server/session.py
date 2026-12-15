@@ -26,6 +26,7 @@ from .memory import ConversationMemory, MemoryStore
 from .metrics import MetricsSink, TurnMetrics, now_ms
 from .pipeline.asr import ASR
 from .pipeline.guard import GuardRunner, build_guard
+from .pipeline.hallucinations import clean_transcript, load_phrases
 from .pipeline.intents import detect_volume_intent, new_volume
 from .pipeline.language import looks_czech
 from .pipeline.llm import LLM
@@ -275,6 +276,11 @@ class Session:
             text = await asyncio.wait_for(self.asr.transcribe(pcm, self.uplink.sample_rate),
                                           timeout=self.settings.asr_timeout_s)
             m.t_asr_done = now_ms()
+            if self.settings.asr_hallucination_filter and text:
+                cleaned = clean_transcript(text, load_phrases(self.settings.asr_hallucination_phrases_path))
+                if cleaned != text:
+                    m.extra["asr_cleaned"] = "dropped" if not cleaned else "delooped"
+                text = cleaned
             m.transcript_chars = len(text)
             del pcm  # surové audio nikde neukladáme (NFR-03)
             if not text:

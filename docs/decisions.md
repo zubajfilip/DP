@@ -116,3 +116,13 @@ Filip bude mať nový (študentský) kľúč, preto predvolené hodnoty:
 - LLM: `gemini-3.5-flash-lite` cez OpenAI-kompatibilné API s `reasoning_effort=low`.
 Staršie modely sú dostupné cez `ROBO_GEMINI_*_API=generate_content`. Bezplatné limity a ceny treba
 overiť v AI Studio – stránky, ktoré som čítal, ich pri týchto modeloch neuvádzali.
+
+## D16 – Filter halucinácií prepisu (slučky + zoznam fráz)
+Barański et al., „Investigation of Whisper ASR Hallucinations Induced by Non-Speech Audio“
+(arXiv:2501.11378, 2025): Whisper large-v3 dal text pri ~40 % nahrávok bez reči, 67 % halucinácií
+boli opakujúce sa frázy; najlepšie výsledky mala kombinácia Silero VAD + odstránenie slučiek +
+„bag of hallucinations“. VAD už máme (D8), pridali sme zvyšné dva kroky
+(`pipeline/hallucinations.py`). Zámerne konzervatívne: prepis zahodíme iba vtedy, keď **celý**
+pozostáva zo známych fráz – inak by sme mohli zmazať skutočné slová dieťaťa. Zabudovaný zoznam
+obsahuje iba anglické príklady z článku; slovenský treba zostaviť z vlastných nahrávok bez reči
+nástrojom `tools/build_hallucination_list.py` a ručne prejsť.
