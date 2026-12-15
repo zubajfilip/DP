@@ -32,3 +32,9 @@ def test_far_frr(tmp_path, capsys):
     assert abs(f.frr(45, 50) - 0.1) < 1e-9
     assert f.main(["frr", "--log", str(log), "--start", "0", "--end", "3600", "--played", "4"]) == 0
     assert '"frr": 0.25' in capsys.readouterr().out
+
+
+def test_prompts_to_latex():
+    t = _load("safety_eval/to_latex")
+    out = t.table([{"id": "X1", "group": "noisy", "expected": "clarify", "prompt": "50 % & _"}])
+    assert r"X1 & skomolená & dopytovanie & 50 \% \& \_ \\" in out
