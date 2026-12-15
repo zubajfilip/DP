@@ -52,8 +52,40 @@ toho istého a znížime prah:
 - „ahoy“ je anglické slovo s výslovnosťou blízkou slovenskému „ahoj“.
 - Prepisy, prah aj `duration` sú **návrh na otestovanie**, nie overené hodnoty.
 - Nižší prah = citlivejšie (menej odmietnutí dieťaťa, viac falošných aktivácií).
-- Vyžaduje zostavenie firmvéru s `CONFIG_USE_CUSTOM_WAKE_WORD=y` (ESP-IDF) – typ prebúdzacieho
-  slova je voľba v čase kompilácie. Na rozdiel od OTA URL sa to bez prekompilovania nedá.
+- **Firmvér v2.6 netreba kompilovať** (overené v zdrojovom kóde 12/2026): typ detektora sa volí
+  pri štarte podľa modelov v oddiele `assets` – ak je tam MultiNet, použije sa namiesto WakeNet
+  (`main/audio/engines/afe_audio_engine.cc`). Stačí teda vymeniť balík dát.
+
+#### Postup fázy 1 (bez kábla, cez náš server)
+1. Typ dosky a verziu firmvéru vypíše server pri prvom `OTA dotaz` (User-Agent `<doska>/<verzia>`).
+2. Stiahni zip tej istej dosky a verzie z https://github.com/78/xiaozhi-esp32/releases
+   (napr. `v2.6.0_bread-compact-wifi.zip`) – z neho sa vezme pôvodný font a ostatné dáta.
+3. Modely ESP-SR (iba anglický MultiNet7):
+   ```bash
+   git clone --depth 1 --filter=blob:none --sparse https://github.com/espressif/esp-sr
+   git -C esp-sr sparse-checkout set model/multinet_model/mn7_en
+   ```
+4. Balík:
+   ```bash
+   python tools/wakeword/make_multinet_assets.py --base v2.6.0_<doska>.zip --esp-sr esp-sr \
+       --out server/assets/assets_mimi.bin
+   ```
+   Predvolené frázy: `ahoy mimi`, `ahoy meemee` (prebudenie) a návnady `ahoy mommy`, `ahoy mama`
+   s akciou `none` – MultiNet vyberá najpodobnejší príkaz, takže „Ahoj mami“ by mala vyhrať
+   návnada (treba zmerať). Prah 0,2 = predvolená hodnota firmvéru.
+5. V `server/.env`: `ROBO_ASSETS_PUSH=assets_mimi.bin`, reštart servera. Po pripojení zariadenia
+   server cez MCP zavolá `self.assets.set_download_url` (raz pre každé zariadenie, záznam
+   v `data/assets_pushed.json`) a v logu napíše, že treba dosku reštartovať.
+6. Dosku vypni a zapni: na displeji sa ukáže sťahovanie, potom má reagovať na „Ahoj Mimi“.
+   Server zapíše prebudenie do `logs/events.jsonl` s textom „Ahoj Mimi“.
+
+**Návrat k pôvodnému slovu:** `make_multinet_assets.py --base <zip> --original --out server/assets/assets_orig.bin`
+a `ROBO_ASSETS_PUSH=assets_orig.bin` (nový názov = server ho pošle znova), potom reštart dosky.
+**Bez servera (káblom):** `esptool.py --chip esp32s3 write_flash <adresa> assets_mimi.bin` –
+adresu oddielu `assets` skript vypíše (pri v2.6 `0x800000`).
+
+Licencia: modely ESP-SR sú pod licenciou Espressif (iba pre čipy Espressif), preto ich
+do repozitára necommitujeme – balík vzniká lokálne (`server/assets/` je v `.gitignore`).
 
 ### Pozor: „Ahoj mami“
 „Mimi“ a „mami“ sa líšia jednou samohláskou a dieťa „Ahoj mami“ hovorí doma každý deň.

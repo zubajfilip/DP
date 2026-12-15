@@ -194,3 +194,13 @@ sa preskočí. Počet upravených viet je v metrikách (`format_stripped`) – d
   gpt-oss: ak sa premýšľanie počíta do `max_tokens`, krátky limit dáva prázdne odpovede →
   `ROBO_LLM_MAX_TOKENS=1024` v `.env.example`, kontroluje `robo-check`.
 
+
+## D23 – „Ahoj Mimi“ najprv cez MultiNet z balíka dát, vlastný model až potom
+- **Zistenie (zdrojový kód firmvéru v2.6, 12/2026):** detektor prebúdzacieho slova sa volí pri štarte
+  podľa modelov v oddiele `assets`; balík sa dá vymeniť cez MCP nástroj `self.assets.set_download_url`.
+  Vlastná fráza cez MultiNet teda nepotrebuje kompiláciu firmvéru (pôvodný predpoklad v D-plánoch bol opačný).
+- **Rozhodnutie:** fáza 1 = MultiNet7 (anglický) s prepismi „ahoy mimi“, „ahoy meemee“ a návnadami
+  „ahoy mommy“, „ahoy mama“ (akcia `none`) – porovnávacia úroveň pre H3. Fáza 2 = vlastný model
+  (microWakeWord), ktorý už úpravu firmvéru vyžaduje.
+- **Riziko:** anglický model na slovenskej fráze a detskom hlase – FRR môže byť vysoká; to je
+  zároveň argument pre fázu 2 v práci.

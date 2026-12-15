@@ -66,14 +66,31 @@ v repozitári 78/xiaozhi-esp32):
 
 V logu servera by sa malo objaviť `OTA dotaz od <MAC> ...` a po prebudení `zariadenie pripojené`.
 
-> Ak má doska starší firmvér bez tohto poľa, treba nahrať novší – buď hotový binárny súbor podľa
-> „Beginner's Firmware Flashing Guide“ (odkaz v README firmvéru), alebo zostaviť podľa `firmware/README.md`.
+> **Pole OTA v portáli chýba?** Firmvér v2.4 (posledná hotová verzia napr. pre dosku
+> Spotpear `sp-esp32-s3-1.28-box`) používa knižnicu esp-wifi-connect 3.2, ktorá pole
+> „Custom OTA URL“ predvolene **skrýva** (`show_ota_config = false`), ale uloženie adresy cez
+> endpoint `/advanced/submit` funguje ďalej (zdroj: `wifi_configuration_ap.cc` v 78/esp-wifi-connect
+> v3.2.2; firmvér ju číta z NVS `wifi/ota_url`, `main/ota.cc`). Postup bez nahrávania firmvéru:
+> 1. Mac pripoj na Wi-Fi `Xiaozhi-XXXX` (portál dosky).
+> 2. V Termináli (IP Macu v **tvojej** sieti, nie v sieti dosky):
+>    ```bash
+>    curl -X POST http://192.168.4.1/advanced/submit -H 'Content-Type: application/json' \
+>         -d '{"ota_url":"http://192.168.1.23:8000/xiaozhi/ota/"}'
+>    ```
+> 3. Potom v prehliadači na http://192.168.4.1 vyber domácu Wi-Fi a ulož ako zvyčajne.
+>
+> Až keby ani to nefungovalo, treba nahrať iný firmvér (webový flasher alebo `firmware/README.md`).
 
 ### Ktorú dosku mám?
 Netreba to vedieť vopred: pri prvom `OTA dotaz` server vypíše `User-Agent` zariadenia v tvare
 `<typ-dosky>/<verzia-firmvéru>` (napr. `bread-compact-wifi/2.5.4`; formát podľa `docs/ota.md`
 v repozitári 78/xiaozhi-esp32). Typ dosky treba poznať iba pri vlastnom zostavení firmvéru
 (prebúdzacie slovo „Ahoj Mimi“, `docs/wake-word.md`).
+
+### Prebúdzacie slovo „Ahoj Mimi“
+Po prvom úspešnom rozhovore (s predvoleným slovom alebo tlačidlom) sa dá vymeniť prebúdzacie
+slovo bez kompilácie firmvéru – postup „Fáza 1“ v `docs/wake-word.md` (balík dát s MultiNet,
+server ho pošle cez MCP, potom reštart dosky).
 
 ### Displej a diakritika
 Text na displeji (prepis, titulky) kreslí font zariadenia. Ak niektoré písmená s diakritikou

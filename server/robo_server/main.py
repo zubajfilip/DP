@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import logging
 import time
+from pathlib import Path
 
 from importlib.resources import files
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 from . import __version__
+from .assets_push import AssetsPushLog
 from .config import Settings, get_settings
 from .metrics import MetricsSink
 from .memory import MemoryStore
@@ -74,6 +76,7 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
     _warn_about_terms(settings)
     app.state.metrics = MetricsSink(settings.metrics_path)
     app.state.storage = storage or Storage(settings.db_path)
+    app.state.assets_push_log = AssetsPushLog(settings.assets_push_log)
 
     def require_admin(x_admin_token: str = Header(default="")) -> None:
         if not settings.admin_token or x_admin_token != settings.admin_token:
@@ -146,6 +149,15 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
     async def activate() -> dict:
         return {"status": "ok"}
 
+    @app.get("/assets/{name}")
+    async def assets_file(name: str) -> FileResponse:
+        """Balík dát pre zariadenie (firmvér vyžaduje Content-Length, FileResponse ho posiela)."""
+        base = Path(settings.assets_dir).resolve()
+        path = (base / name).resolve()
+        if path.parent != base or path.suffix != ".bin" or not path.is_file():
+            raise HTTPException(404, "balík neexistuje")
+        return FileResponse(path, media_type="application/octet-stream")
+
     @app.websocket(WS_PATH)
     async def device_ws(ws: WebSocket) -> None:
         if settings.device_token:
@@ -166,6 +178,8 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
             storage=app.state.storage,
             guard=app.state.guard,
             memory_store=app.state.memory,
+            assets_base_url=_http_base_from_ws(ws) + "/assets/",
+            assets_push_log=app.state.assets_push_log,
         )
         log.info("zariadenie pripojené: %s", session.device_id)
         try:
@@ -184,6 +198,12 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
             log.info("zariadenie odpojené: %s", session.device_id)
 
     return app
+
+
+def _http_base_from_ws(ws: WebSocket) -> str:
+    """Adresa servera tak, ako ju zariadenie použilo (hlavička Host) – na nej nás určite nájde."""
+    scheme = "https" if ws.url.scheme == "wss" else "http"
+    return f"{scheme}://{ws.headers.get('host') or ws.url.netloc}"
 
 
 def _ws_url_from_request(request: Request) -> str:

@@ -21,6 +21,7 @@ from typing import Any
 from .audio.codec import OpusDecoder, OpusEncoder, resample
 from .audio.vad import build_endpointer
 from .config import Settings, config_label
+from .assets_push import AssetsPushLog, push_assets
 from .device_mcp import DeviceMCP
 from .memory import ConversationMemory, MemoryStore
 from .metrics import MetricsSink, TurnMetrics, now_ms
@@ -67,6 +68,8 @@ class Session:
         storage: Storage | None = None,
         guard: GuardRunner | None = None,
         memory_store: MemoryStore | None = None,
+        assets_base_url: str = "",
+        assets_push_log: AssetsPushLog | None = None,
     ):
         self.settings = settings
         self.asr, self.llm, self.tts = asr, llm, tts
@@ -77,6 +80,8 @@ class Session:
         self.storage = storage
         self.guard = guard or build_guard(settings, llm)
         self._bg_tasks: set[asyncio.Task] = set()
+        self.assets_base_url = assets_base_url
+        self._assets_push_log = assets_push_log
 
         self.session_id = str(uuid.uuid4())
         self._cfg_label = config_label(settings)
@@ -208,9 +213,16 @@ class Session:
         self.state = State.IDLE
         await self._send_json(proto.server_hello(self.session_id, self.downlink))
         if self.settings.device_tools and hello.features.get("mcp") and not self.mcp.ready:
-            self._background(self.mcp.warmup())
+            self._background(self._warmup_mcp())
         log.info("hello od zariadenia %s, protokol v%d, uplink %s",
                  self.device_id, self.protocol_version, self.uplink)
+
+    async def _warmup_mcp(self) -> None:
+        await self.mcp.warmup()
+        name = self.settings.assets_push
+        if self.mcp.ready and name and self.assets_base_url and self._assets_push_log is not None:
+            await push_assets(self.mcp, self._assets_push_log, self.device_id, name,
+                              self.assets_base_url + name)
 
     async def _on_listen(self, msg: dict[str, Any]) -> None:
         state = msg.get("state")
