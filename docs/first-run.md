@@ -48,6 +48,7 @@ v repozitári 78/xiaozhi-esp32):
 1. Vstup do nastavenia Wi-Fi: pri prvom štarte sa spustí sám, inak stlač **BOOT** počas úvodnej obrazovky.
 2. Z mobilu sa pripoj na hotspot **`Xiaozhi-XXXX`** a otvor **http://192.168.4.1**.
 3. Na karte **Advanced / Rozšírené** zadaj OTA URL: `http://192.168.1.23:8000/xiaozhi/ota/` a ulož.
+   Presnú adresu (IP notebooku v LAN) vypíše server pri štarte: `Do poľa OTA vo Wi-Fi portáli zariadenia zadaj: ...`.
 4. Zadaj domácu Wi-Fi a ulož. Doska sa reštartuje, zavolá náš OTA endpoint a uloží si adresu WebSocketu.
 
 V logu servera by sa malo objaviť `OTA dotaz od <MAC> ...` a po prebudení `zariadenie pripojené`.

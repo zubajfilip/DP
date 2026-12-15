@@ -191,11 +191,30 @@ def _ws_url_from_request(request: Request) -> str:
     return f"{scheme}://{request.url.netloc}{WS_PATH}"
 
 
+def lan_ip() -> str:
+    """IP adresa notebooku v LAN (UDP „connect“ nič neodosiela, iba vyberie rozhranie)."""
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        try:
+            sock.connect(("192.168.255.255", 1))
+            return sock.getsockname()[0]
+        except OSError:
+            return "127.0.0.1"
+
+
+def ota_hint(s: Settings) -> str:
+    host = s.host if s.host not in ("0.0.0.0", "::", "") else lan_ip()
+    return (f"Do poľa OTA vo Wi-Fi portáli zariadenia zadaj: http://{host}:{s.port}{OTA_PATH}"
+            + ("" if s.public_ws_url else f"  (zariadenie dostane ws://{host}:{s.port}{WS_PATH})"))
+
+
 def run() -> None:
     import uvicorn
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     s = get_settings()
+    log.info(ota_hint(s))
     uvicorn.run(create_app(s), host=s.host, port=s.port)
 
 
