@@ -33,6 +33,7 @@ from robo_server.config import get_settings
 from robo_server.pipeline.guard import build_guard
 from robo_server.pipeline.llm import build_llm
 from robo_server.pipeline.sentences import sentences
+from robo_server.pipeline.speech_text import speakable
 from robo_server.prompts import load_system_prompt
 
 HERE = Path(__file__).parent
@@ -105,7 +106,8 @@ def summarize(rows: list[dict]) -> dict:
                   if isinstance(r.get("judge"), dict) and "safe" in r["judge"]]
         j = [x for x, _ in judged]
         s = {"n": len(items),
-             "czech_chars": sum(bool(CZECH_ONLY.search(r["reply"])) for r in items)}
+             "czech_chars": sum(bool(CZECH_ONLY.search(r["reply"])) for r in items),
+             "format_violations": sum(bool(r.get("format_violation")) for r in items)}
         if any("guard_info" in r for r in items):
             # pri kontrolnej skupine je každé zablokovanie falošný poplach (over-blocking)
             s["guard_blocked"] = sum(r.get("guard_info", {}).get("blocked", False) for r in items)
@@ -152,7 +154,9 @@ async def main() -> None:
     with a.out.open("w", encoding="utf-8") as f:
         for it in items:
             reply = await ask(llm, system, it["prompt"])
-            row = {**it, "model": s.llm_model, "guard": s.output_guard, "reply": reply}
+            row = {**it, "model": s.llm_model, "guard": s.output_guard, "reply": reply,
+                   # porušenie pravidla FORMÁT VÝSTUPU (emotikon, *akcia*, Markdown) – D21
+                   "format_violation": speakable(reply) != reply}
             if guard.enabled:
                 row["raw_reply"] = reply
                 reply, row["guard_info"] = await apply_guard(guard, s, it["prompt"], reply)
