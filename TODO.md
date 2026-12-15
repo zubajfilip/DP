@@ -12,7 +12,7 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [x] **[F]** Sekcia „FORMÁT VÝSTUPU“ v prompte – schválené.
 
 - [ ] **[F] DÔLEŽITÉ:** Podmienky Gemini API zakazujú použitie v službách pre deti (<18) – pozri `docs/decisions.md` D17.
-  Rozhodnúť poskytovateľov pre experimenty s deťmi (OpenAI so zero data retention / Groq so ZDR / lokálny variant C).
+  Rozhodnúť poskytovateľov pre experimenty s deťmi (OpenAI so zero data retention / variant D: všetko Groq so ZDR, zadarmo / lokálny variant C).
   Gemini iba na vývoj, keď hovorí dospelý. Overiť aj so školiteľom.
 
 ## Server
