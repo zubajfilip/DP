@@ -126,3 +126,22 @@ boli opakujúce sa frázy; najlepšie výsledky mala kombinácia Silero VAD + od
 pozostáva zo známych fráz – inak by sme mohli zmazať skutočné slová dieťaťa. Zabudovaný zoznam
 obsahuje iba anglické príklady z článku; slovenský treba zostaviť z vlastných nahrávok bez reči
 nástrojom `tools/build_hallucination_list.py` a ručne prejsť.
+
+## D17 – Podmienky poskytovateľov pre produkty pre deti (DÔLEŽITÉ pre výber služieb)
+Stav podľa oficiálnych dokumentov (čítané 15. 12. 2026):
+
+| poskytovateľ | čo hovoria podmienky | dopad |
+|---|---|---|
+| **Google Gemini API** | používateľ API musí mať 18+ a služby sa **nesmú** použiť v aplikácii „directed at, or likely to be accessed by, people under 18“; v EHP iba platené služby (Additional Terms, účinné od 23. 3. 2026, https://ai.google.dev/gemini-api/terms) | **na zariadenie pre deti Gemini nepoužiť**; najviac na vývoj, keď s ním hovorí dospelý |
+| **OpenAI API** | produkty pre maloletých povolené; vývojár zodpovedá za súlad so zákonmi a bezpečnosť; osobné údaje detí pod 13 rokov (alebo pod vekom digitálneho súhlasu) iba so zapnutým **zero data retention** (https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance) | použiteľné, ale ZDR treba vybaviť – hlas a prepis dieťaťa sú osobné údaje |
+| **Groq** | účet 18+, zodpovednosť za aplikáciu pre maloletých nesie zákazník; vstupy/výstupy nepoužíva na tréning; ZDR pre oprávnených zákazníkov (Services Agreement, 22. 6. 2026, https://console.groq.com/docs/legal/services-agreement) | použiteľné s ZDR |
+| **ElevenLabs** | používateľ služieb 18+ (EEA Terms, 9. 10. 2026, https://elevenlabs.io/terms-of-use-eu) | TTS dostáva iba text odpovede asistenta, nie údaje dieťaťa |
+| **Anthropic** | produkty pre maloletých povolené; povinné oznámiť, že ide o AI; odporúčané ďalšie ochrany (https://support.claude.com/en/articles/9307344) | alternatíva pre LLM |
+| **lokálne** (faster-whisper, Ollama, Piper) | žiadne údaje neopúšťajú server | najčistejšie pre štúdiu s deťmi (variant C) |
+
+Kontext: U.S. PIRG Education Fund, „Not for kids. Found in toys“ (marec 2026) zdokumentoval hračky,
+ktoré používajú Gemini napriek tomuto zákazu.
+
+**Odporúčanie:** variant G (Gemini) iba na vývoj, keď s prototypom hovorí Filip. Pre experimenty
+s deťmi: OpenAI so ZDR, alebo Groq ASR so ZDR + LLM s povolením pre maloletých, alebo lokálny
+variant C. Server pri štarte s Gemini vypíše varovanie.

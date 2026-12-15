@@ -46,6 +46,20 @@ def _tz_offset_min(tz: str = "Europe/Bratislava") -> int:
     return int(off.total_seconds() // 60) if off else 0
 
 
+def _uses_gemini(settings: Settings) -> bool:
+    return (settings.asr_provider == "gemini" or settings.tts_provider == "gemini"
+            or "generativelanguage.googleapis.com" in settings.llm_base_url
+            or "generativelanguage.googleapis.com" in settings.asr_base_url)
+
+
+def _warn_about_terms(settings: Settings) -> None:
+    if _uses_gemini(settings):
+        log.warning(
+            "POZOR: podmienky Gemini API (ai.google.dev/gemini-api/terms) zakazujú použitie v službe "
+            "určenej pre osoby mladšie ako 18 rokov alebo nimi pravdepodobne používanej. "
+            "Gemini používaj iba na vývoj, keď so zariadením hovorí dospelý (docs/decisions.md D17).")
+
+
 def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
                storage: Storage | None = None) -> FastAPI:
     settings = settings or get_settings()
@@ -57,6 +71,7 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
     app.state.tts = tts or build_tts(settings)
     app.state.guard = build_guard(settings, app.state.llm)
     app.state.memory = MemoryStore(settings.memory_ttl_s)
+    _warn_about_terms(settings)
     app.state.metrics = MetricsSink(settings.metrics_path)
     app.state.storage = storage or Storage(settings.db_path)
 

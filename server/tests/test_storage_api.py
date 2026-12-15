@@ -140,3 +140,15 @@ def test_memory_survives_reconnect_of_same_device(settings):
                 _receive_until_tts_stop(ws)
     second = [c for c in llm.calls if c[0]["role"] == "system" and "Zaraď" not in c[0]["content"]][-1]
     assert [m["role"] for m in second] == ["system", "user", "assistant", "user"]
+
+
+def test_gemini_terms_warning(settings, caplog):
+    import logging
+
+    from robo_server.main import _warn_about_terms
+    with caplog.at_level(logging.WARNING):
+        _warn_about_terms(settings.model_copy(update={"tts_provider": "gemini"}))
+    assert "18" in caplog.text
+    caplog.clear()
+    _warn_about_terms(settings)
+    assert caplog.text == ""

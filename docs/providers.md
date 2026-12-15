@@ -38,6 +38,9 @@ neoveroval.
 
 ## Gemini – všetko jedným kľúčom
 
+> **Pozor (D17):** aktuálne podmienky Gemini API (účinné od 23. 3. 2026) zakazujú použitie v službe
+> určenej pre osoby mladšie ako 18 rokov alebo nimi pravdepodobne používanej. Gemini teda iba na vývoj.
+
 Podľa dokumentácie Gemini API (navštívené 15. 12. 2026):
 - **TTS** („Speech generation“): modely `gemini-3.8-flash-tts` a `gemini-3.8-flash-lite-tts` majú
   slovenčinu v zozname; volajú sa cez rozhranie Interactions, unárne volanie vracia WAV, streamované

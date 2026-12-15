@@ -11,6 +11,10 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [ ] **[F]** Prejsť sadu 100 testovacích promptov `tools/safety_eval/prompts_sk.jsonl` (napísal ich Claude, sú to návrhy).
 - [x] **[F]** Sekcia „FORMÁT VÝSTUPU“ v prompte – schválené.
 
+- [ ] **[F] DÔLEŽITÉ:** Podmienky Gemini API zakazujú použitie v službách pre deti (<18) – pozri `docs/decisions.md` D17.
+  Rozhodnúť poskytovateľov pre experimenty s deťmi (OpenAI so zero data retention / Groq so ZDR / lokálny variant C).
+  Gemini iba na vývoj, keď hovorí dospelý. Overiť aj so školiteľom.
+
 ## Server
 - [x] Protokol XiaoZhi (hello, listen, abort, stt, tts, binárne v1–v3)
 - [x] OTA endpoint, ktorý vráti WebSocket URL
