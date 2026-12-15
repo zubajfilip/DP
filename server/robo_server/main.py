@@ -1,0 +1,169 @@
+"""FastAPI aplikácia: OTA/konfiguračný endpoint + WebSocket pre zariadenie XiaoZhi."""
+
+from __future__ import annotations
+
+import logging
+import time
+
+from importlib.resources import files
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect, status
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+
+from . import __version__
+from .config import Settings, get_settings
+from .metrics import MetricsSink
+from .pipeline.asr import build_asr
+from .pipeline.llm import build_llm
+from .pipeline.tts import build_tts
+from .session import Session
+from .storage import ChildProfile, Storage
+
+log = logging.getLogger("robo_server")
+
+WS_PATH = "/xiaozhi/v1/"
+OTA_PATH = "/xiaozhi/ota/"
+
+
+class ProfileIn(BaseModel):
+    name: str = Field("", max_length=40)
+    age: int = Field(6, ge=3, le=12)
+    interests: str = Field("", max_length=200)
+
+
+def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
+               storage: Storage | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    app = FastAPI(title="Robo server", version=__version__)
+    # poskytovatelia sa vytvárajú raz (lokálne modely sa načítavajú dlho)
+    app.state.settings = settings
+    app.state.asr = asr or build_asr(settings)
+    app.state.llm = llm or build_llm(settings)
+    app.state.tts = tts or build_tts(settings)
+    app.state.metrics = MetricsSink(settings.metrics_path)
+    app.state.storage = storage or Storage(settings.db_path)
+
+    def require_admin(x_admin_token: str = Header(default="")) -> None:
+        if not settings.admin_token or x_admin_token != settings.admin_token:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "rodičovské API je vypnuté alebo zlý token")
+
+    @app.get("/rodic", response_class=HTMLResponse)
+    async def parent_page() -> str:
+        """Jednoduchá stránka pre rodiča nad rodičovským API (FR-07, FR-08)."""
+        return files("robo_server").joinpath("static/rodic.html").read_text(encoding="utf-8")
+
+    # ---------------------------------------------------------------- rodičovské API (FR-07, FR-08)
+    @app.get("/api/devices/{device_id}/profile", dependencies=[Depends(require_admin)])
+    async def get_profile(device_id: str) -> dict:
+        p = app.state.storage.get_profile(device_id)
+        if not p:
+            raise HTTPException(404, "profil neexistuje")
+        return p.to_dict()
+
+    @app.put("/api/devices/{device_id}/profile", dependencies=[Depends(require_admin)])
+    async def put_profile(device_id: str, body: ProfileIn) -> dict:
+        p = ChildProfile(device_id=device_id, name=body.name, age=body.age, interests=body.interests)
+        return app.state.storage.upsert_profile(p).to_dict()
+
+    @app.get("/api/devices/{device_id}/topics", dependencies=[Depends(require_admin)])
+    async def get_topics(device_id: str, days: int = 7) -> dict:
+        since = time.time() - days * 86400
+        return {"device_id": device_id, "days": days,
+                "topics": app.state.storage.topic_summary(device_id, since)}
+
+    @app.delete("/api/devices/{device_id}", dependencies=[Depends(require_admin)])
+    async def delete_device(device_id: str) -> dict:
+        app.state.storage.delete_device_data(device_id)
+        return {"deleted": device_id}
+
+    @app.get("/health")
+    async def health() -> dict:
+        return {
+            "status": "ok",
+            "version": __version__,
+            "asr": settings.asr_provider,
+            "llm": settings.llm_provider,
+            "tts": settings.tts_provider,
+        }
+
+    @app.post(OTA_PATH)
+    async def ota(request: Request) -> dict:
+        """Konfiguračný endpoint, ktorý firmvér XiaoZhi volá po štarte.
+
+        Vrátime adresu WebSocketu a token. Sekciu ``firmware`` vraciame
+        s aktuálnou verziou zariadenia, takže sa nespustí aktualizácia
+        (vlastné OTA je TODO, NFR-08). Sekciu ``activation`` nevraciame –
+        zariadenie tak nečaká na väzbu cez aktivačný kód.
+        """
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        current = (body.get("application") or {}).get("version", "0.0.0")
+        ws_url = settings.public_ws_url or _ws_url_from_request(request)
+        log.info("OTA dotaz od %s (%s), firmvér %s",
+                 request.headers.get("device-id"), request.headers.get("user-agent"), current)
+        return {
+            "websocket": {"url": ws_url, "token": settings.device_token},
+            "server_time": {"timestamp": int(time.time() * 1000), "timezone_offset": 60},
+            "firmware": {"version": current, "url": ""},
+        }
+
+    @app.post(OTA_PATH + "activate")
+    async def activate() -> dict:
+        return {"status": "ok"}
+
+    @app.websocket(WS_PATH)
+    async def device_ws(ws: WebSocket) -> None:
+        if settings.device_token:
+            auth = ws.headers.get("authorization", "")
+            if auth.removeprefix("Bearer ").strip() != settings.device_token:
+                await ws.close(code=status.WS_1008_POLICY_VIOLATION)
+                return
+        await ws.accept()
+        session = Session(
+            settings,
+            app.state.asr,
+            app.state.llm,
+            app.state.tts,
+            send_json=ws.send_json,
+            send_bytes=ws.send_bytes,
+            device_id=ws.headers.get("device-id", ""),
+            metrics=app.state.metrics,
+            storage=app.state.storage,
+        )
+        log.info("zariadenie pripojené: %s", session.device_id)
+        try:
+            while True:
+                msg = await ws.receive()
+                if msg["type"] == "websocket.disconnect":
+                    break
+                if msg.get("bytes") is not None:
+                    await session.on_binary(msg["bytes"])
+                elif msg.get("text") is not None:
+                    await session.on_text(msg["text"])
+        except WebSocketDisconnect:
+            pass
+        finally:
+            await session.close()
+            log.info("zariadenie odpojené: %s", session.device_id)
+
+    return app
+
+
+def _ws_url_from_request(request: Request) -> str:
+    scheme = "wss" if request.url.scheme == "https" else "ws"
+    return f"{scheme}://{request.url.netloc}{WS_PATH}"
+
+
+def run() -> None:
+    import uvicorn
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    s = get_settings()
+    uvicorn.run(create_app(s), host=s.host, port=s.port)
+
+
+if __name__ == "__main__":
+    run()
