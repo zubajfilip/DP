@@ -132,6 +132,12 @@ class Settings(BaseSettings):
     # --- úložisko a rodičovské API ---
     db_path: str = "data/robo.db"
     admin_token: str = ""  # prázdne = rodičovské API vypnuté
+    # Vlastné prebúdzacie slovo bez kompilácie firmvéru (docs/wake-word.md, fáza 1): balík zo
+    # ``assets_dir`` server poskytuje na /assets/<súbor>; ak je ``assets_push`` vyplnené, pošle
+    # každému zariadeniu raz jeho adresu cez MCP (self.assets.set_download_url).
+    assets_dir: str = "assets"
+    assets_push: str = ""  # napr. assets_mimi.bin
+    assets_push_log: str = "data/assets_pushed.json"
 
     # --- odolnosť voči výpadkom externých služieb ---
     asr_timeout_s: float = 10.0
