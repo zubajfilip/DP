@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "pytest-cov>=5"]
 # bezplatné lokálne modely: faster-whisper (ASR) a Piper (TTS)
 gemini = ["google-genai>=1.0"]
 local = ["faster-whisper>=1.0", "piper-tts>=1.2", "onnxruntime>=1.17"]

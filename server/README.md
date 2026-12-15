@@ -5,7 +5,7 @@ Serverová časť hlasového spoločníka. Podrobnosti v [hlavnom README](../REA
 ```bash
 pip install -e ".[dev]"      # vývoj a testy
 pip install -e ".[local]"    # faster-whisper, Piper, Silero VAD (onnxruntime)
-pytest
+pytest                       # pokrytie: pytest --cov=robo_server
 robo-server
 ```
 
