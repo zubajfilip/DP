@@ -182,3 +182,15 @@ scénické poznámky v `*…*` a `[…]` vynechá celé, pri `**tučnom**` ponec
 vynechá (° % § € ostávajú) a odstráni značky odrážok a nadpisov. Veta, z ktorej nezostane nič,
 sa preskočí. Počet upravených viet je v metrikách (`format_stripped`) – dá sa tak zmerať, ako
 často model pravidlo promptu porušuje (doplnkový údaj k VO2).
+
+## D22 – Predvolené: meno „Mimi“ a variant D (Groq + Piper)
+- **Rozhodnutie (Filip, 15. 12. 2026):** asistent sa volá Mimi (prebúdzacia fráza „Ahoj Mimi“),
+  predvolená konfigurácia je variant D: Groq `whisper-large-v3-turbo` + `openai/gpt-oss-120b`
+  + lokálny Piper `sk_SK-lili-medium`.
+- **Prečo:** bezplatné, podmienky Groq nezakazujú služby pre deti a dovoľujú Zero Data Retention (D17);
+  Gemini je iba na vývoj. Meno v prompte a v slovníku prepisu je rovnaké ako vo fráze, aby ho
+  Whisper zapisoval konzistentne.
+- **Riziko:** „Ahoj Mimi“ vs. „Ahoj mami“ – overiť meraním FAR na hard negatives (`docs/wake-word.md`).
+  gpt-oss: ak sa premýšľanie počíta do `max_tokens`, krátky limit dáva prázdne odpovede →
+  `ROBO_LLM_MAX_TOKENS=1024` v `.env.example`, kontroluje `robo-check`.
+

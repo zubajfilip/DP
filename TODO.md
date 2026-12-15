@@ -3,7 +3,7 @@
 Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = môže spraviť Claude.
 
 ## Otázky na ráno (15. 12.)
-- [ ] **[F]** Presný model dosky XiaoZhi (výrobca / odkaz na obchod) → `BOARD_TYPE_*` vo firmvéri.
+- [ ] **[F]** Presný model dosky XiaoZhi → server ho vypíše pri prvom `OTA dotaz` (User-Agent `<doska>/<verzia>`); treba ho až pre vlastný firmvér (wake word).
 - [x] **[F]** API kľúče: zatiaľ žiadne → plán: študentský Gemini (variant G), prípadne platené ElevenLabs.
 - [ ] **[F]** Vybaviť Gemini kľúč a vyskúšať variant G (`.env.example`), vypočuť Gemini TTS vs. Piper. Pozor: nový kľúč nemá prístup k modelom 2.5 → predvolené sú už 3.x (D15); overiť free tier pre `gemini-3.5-transcribe` a `gemini-3.8-flash-tts`.
 - [x] **[F]** Server počas vývoja: notebook v LAN, neskôr nasadenie (Docker je pripravený).
@@ -11,13 +11,15 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [ ] **[F]** Prejsť sadu 100 testovacích promptov `tools/safety_eval/prompts_sk.jsonl` (napísal ich Claude, sú to návrhy).
 - [x] **[F]** Sekcia „FORMÁT VÝSTUPU“ v prompte – schválené.
 
-- [ ] **[F]** „Ahoj Mimi“ vs. „Ahoj mami“ – líšia sa jednou samohláskou, dieťa „Ahoj mami“ hovorí denne
-  → riziko falošných prebudení (`docs/wake-word.md`). Ponechať a otestovať, alebo zvoliť iné meno?
+- [x] **[F]** „Ahoj Mimi“ vs. „Ahoj mami“ → rozhodnuté: **Mimi**, riziko overiť meraním FAR (D22).
+- [x] **[F]** Poskytovatelia → rozhodnuté: **variant D (Groq + Piper)**, predvolený v `.env.example` (D22).
 - [ ] **[F] DÔLEŽITÉ:** Podmienky Gemini API zakazujú použitie v službách pre deti (<18) – pozri `docs/decisions.md` D17.
   Rozhodnúť poskytovateľov pre experimenty s deťmi (OpenAI so zero data retention / variant D: všetko Groq so ZDR, zadarmo / lokálny variant C).
   Gemini iba na vývoj, keď hovorí dospelý. Overiť aj so školiteľom.
 
 ## Server
+- [ ] Rozšírenie `glyph_push` (firmvér posiela `text_font`): poslať chýbajúce znaky s diakritikou na displej – iba ak displej písmená nezobrazí.
+- [ ] **[F]** Groq kľúč + ZDR, potom `robo-check` (docs/first-run.md sekcia 0).
 - [x] Protokol XiaoZhi (hello, listen, abort, stt, tts, binárne v1–v3)
 - [x] OTA endpoint, ktorý vráti WebSocket URL
 - [x] Pipeline ASR → LLM (stream) → vety → TTS → Opus

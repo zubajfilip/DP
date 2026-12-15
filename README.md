@@ -46,9 +46,10 @@ nie je nutné prepisovať, stačí ho nasmerovať na náš server.
 ```bash
 cd server
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"            # + ".[local]" pre faster-whisper a Piper
+pip install -e ".[dev,local]"      # local = Piper TTS (a faster-whisper)
 # macOS: brew install opus   (opuslib potrebuje systémovú knižnicu libopus)
-cp .env.example .env               # vyber variant A/B/C a doplň kľúče
+cp .env.example .env               # predvolený variant D (Groq + Piper), doplň Groq kľúč
+robo-check                         # overí kľúče: LLM -> TTS -> ASR, bez dosky
 robo-server                        # počúva na 0.0.0.0:8000
 
 # test bez zariadenia (iný terminál):

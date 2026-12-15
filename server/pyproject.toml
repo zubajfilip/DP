@@ -23,6 +23,7 @@ local = ["faster-whisper>=1.0", "piper-tts>=1.2", "onnxruntime>=1.17"]
 
 [project.scripts]
 robo-server = "robo_server.main:run"
+robo-check = "robo_server.check:main"
 
 [build-system]
 requires = ["setuptools>=68"]
