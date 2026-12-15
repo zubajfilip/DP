@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     frame_duration_ms: int = 60
 
     # --- detekcia konca reči (server-side VAD pre režim ``auto``) ---
+    vad_provider: Literal["energy", "silero"] = "energy"
+    silero_model_path: str = "models/silero_vad.onnx"
+    silero_threshold: float = 0.5
     vad_energy_threshold: float = 500.0  # RMS na 16-bit PCM
     vad_silence_ms: int = 800  # ticho, po ktorom sa otázka považuje za ukončenú
     vad_min_speech_ms: int = 300

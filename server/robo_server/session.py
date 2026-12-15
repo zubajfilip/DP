@@ -19,7 +19,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from .audio.codec import OpusDecoder, OpusEncoder, resample
-from .audio.vad import EnergyEndpointer
+from .audio.vad import build_endpointer
 from .config import Settings
 from .memory import ConversationMemory
 from .metrics import MetricsSink, TurnMetrics, now_ms
@@ -79,12 +79,7 @@ class Session:
                                           frame_duration=settings.frame_duration_ms)
         self._decoder: OpusDecoder | None = None
         self._pcm = bytearray()
-        self._vad = EnergyEndpointer(
-            threshold=settings.vad_energy_threshold,
-            silence_ms=settings.vad_silence_ms,
-            min_speech_ms=settings.vad_min_speech_ms,
-            max_utterance_s=settings.max_utterance_s,
-        )
+        self._vad = build_endpointer(settings)
         self.memory = ConversationMemory(self._system_prompt(), max_turns=settings.memory_max_turns)
         self._turn_task: asyncio.Task | None = None
         self._greeting = False
@@ -155,7 +150,8 @@ class Session:
         self.uplink = hello.audio_params
         self._decoder = OpusDecoder(self.uplink.sample_rate, self.uplink.channels,
                                     self.uplink.frame_duration)
-        self._vad.sample_rate = self.uplink.sample_rate
+        if self.uplink.sample_rate != 16000:
+            self._vad = build_endpointer(self.settings, self.uplink.sample_rate)
         self.state = State.IDLE
         await self._send_json(proto.server_hello(self.session_id, self.downlink))
         log.info("hello od zariadenia %s, protokol v%d, uplink %s",
