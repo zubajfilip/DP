@@ -59,6 +59,19 @@ class MetricsSink:
     def __init__(self, path: str | None):
         self.path = path
 
+    @property
+    def events_path(self) -> str | None:
+        """Udalosti mimo otočiek (napr. prebudenie) – vedľa ``turns.jsonl`` ako ``events.jsonl``."""
+        return os.path.join(os.path.dirname(self.path) or ".", "events.jsonl") if self.path else None
+
+    def event(self, kind: str, **fields) -> dict:
+        e = {"ts": round(time.time(), 3), "event": kind, **fields}
+        if p := self.events_path:
+            os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
+            with open(p, "a", encoding="utf-8") as f:
+                f.write(json.dumps(e, ensure_ascii=False) + "\n")
+        return e
+
     def write(self, m: TurnMetrics) -> dict:
         s = m.summary()
         if self.path:

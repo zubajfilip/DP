@@ -227,6 +227,8 @@ class Session:
             # Pri CONFIG_SEND_WAKE_WORD_DATA firmvér pred touto správou pošle audio
             # s prebúdzacím slovom. Neukladáme ho a nespracúvame (minimalizácia dát).
             log.info("wake word: %s", msg.get("text"))
+            # iba čas a text frázy – na meranie falošných aktivácií (H3), bez zvuku
+            self.metrics.event("wake", session_id=self.session_id, text=str(msg.get("text", ""))[:40])
             self._pcm.clear()
             self._vad.reset()
             if self.settings.greeting_on_wake and not (self._turn_task and not self._turn_task.done()):

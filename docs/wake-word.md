@@ -76,3 +76,14 @@ zapnúť iba ak bude FAR pri tolerantnom prahu neprijateľná, a zvážiť dopad
 FRR = podiel nahrávok s frázou, na ktoré sa zariadenie nezobudilo (detské nahrávky, rôzna
 vzdialenosť, hluk). FAR = počet falošných aktivácií za hodinu bežného zvuku v domácnosti
 (rozprávka, rozhovor, TV). Pre každú fázu zmerať rovnako.
+
+Zber výsledkov bez zásahu do firmvéru: server pri každom prebudení (`listen state=detect`)
+zapíše do `server/logs/events.jsonl` iba čas a text frázy (bez zvuku). Vyhodnotenie:
+
+```bash
+# FAR: hodinu púšťame negatívnu nahrávku (rozprávka, rozhovor, TV)
+python tools/wakeword/far_frr.py far --start 10:00 --end 11:00
+# FRR: v okne 12:00–12:20 dieťa (alebo nahrávka) povie frázu 50-krát
+python tools/wakeword/far_frr.py frr --start 12:00 --end 12:20 --played 50
+```
+Prebudenia bližšie ako 2 s sa rátajú ako jedno (`--merge-s`).

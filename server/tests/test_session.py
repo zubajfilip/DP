@@ -174,3 +174,14 @@ def test_silence_in_auto_mode_is_not_sent_to_asr(settings):
             ws.send_bytes(f)
         _receive_until_tts_stop(ws)
     assert CountingASR.calls == 1
+
+
+async def test_wake_event_is_logged(tmp_path):
+    import json
+
+    from robo_server.metrics import MetricsSink
+
+    sink = MetricsSink(str(tmp_path / "turns.jsonl"))
+    e = sink.event("wake", session_id="s", text="Ahoj Mimi")
+    rows = [json.loads(x) for x in (tmp_path / "events.jsonl").read_text().splitlines()]
+    assert rows == [e] and rows[0]["event"] == "wake" and "ts" in rows[0]
