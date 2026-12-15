@@ -1,0 +1,299 @@
+"""Stavový automat jedného WebSocket spojenia so zariadením.
+
+Stavy servera zrkadlia stavy zariadenia z kapitoly Návrh:
+IDLE -> LISTENING (≈ ACTIVATED) -> PROCESSING -> SPEAKING -> IDLE/LISTENING.
+
+Konverzačná otočka:
+  Opus rámce -> PCM buffer -> (VAD / listen stop) -> ASR -> LLM (stream)
+  -> delenie na vety -> TTS (stream PCM) -> Opus rámce -> zariadenie.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import enum
+import logging
+import time
+import uuid
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from .audio.codec import OpusDecoder, OpusEncoder, resample
+from .audio.vad import EnergyEndpointer
+from .config import Settings
+from .memory import ConversationMemory
+from .metrics import MetricsSink, TurnMetrics, now_ms
+from .pipeline.asr import ASR
+from .pipeline.llm import LLM
+from .pipeline.sentences import sentences
+from .pipeline.tts import TTS
+from .prompts import load_system_prompt
+from .protocol import xiaozhi as proto
+
+log = logging.getLogger(__name__)
+
+SendJson = Callable[[dict[str, Any]], Awaitable[None]]
+SendBytes = Callable[[bytes], Awaitable[None]]
+
+
+class State(enum.Enum):
+    CONNECTED = "connected"
+    IDLE = "idle"
+    LISTENING = "listening"
+    PROCESSING = "processing"
+    SPEAKING = "speaking"
+
+
+class Session:
+    def __init__(
+        self,
+        settings: Settings,
+        asr: ASR,
+        llm: LLM,
+        tts: TTS,
+        send_json: SendJson,
+        send_bytes: SendBytes,
+        device_id: str = "",
+        metrics: MetricsSink | None = None,
+        pace_audio: bool = True,
+    ):
+        self.settings = settings
+        self.asr, self.llm, self.tts = asr, llm, tts
+        self._send_json, self._send_bytes = send_json, send_bytes
+        self.device_id = device_id
+        self.metrics = metrics or MetricsSink(None)
+        self.pace_audio = pace_audio
+
+        self.session_id = str(uuid.uuid4())
+        self.state = State.CONNECTED
+        self.protocol_version = 1
+        self.listen_mode = "auto"
+        self.uplink = proto.AudioParams()
+        self.downlink = proto.AudioParams(sample_rate=settings.tts_sample_rate,
+                                          frame_duration=settings.frame_duration_ms)
+        self._decoder: OpusDecoder | None = None
+        self._pcm = bytearray()
+        self._vad = EnergyEndpointer(
+            threshold=settings.vad_energy_threshold,
+            silence_ms=settings.vad_silence_ms,
+            min_speech_ms=settings.vad_min_speech_ms,
+            max_utterance_s=settings.max_utterance_s,
+        )
+        self.memory = ConversationMemory(
+            load_system_prompt(settings.assistant_name, settings.child_age, settings.child_interests),
+            max_turns=settings.memory_max_turns,
+        )
+        self._turn_task: asyncio.Task | None = None
+        self.turns = 0
+        self.last_metrics: dict | None = None
+
+    # ------------------------------------------------------------------ vstupy
+
+    async def on_text(self, text: str) -> None:
+        try:
+            msg = proto.parse_json(text)
+        except proto.ProtocolError as e:
+            log.warning("ignorujem správu: %s", e)
+            return
+        typ = msg["type"]
+        if typ == "hello":
+            await self._on_hello(msg)
+        elif typ == "listen":
+            await self._on_listen(msg)
+        elif typ == "abort":
+            await self.abort(reason=msg.get("reason", ""))
+        elif typ == "mcp":
+            log.debug("MCP správa zo zariadenia (zatiaľ nevyužívame): %s", msg.get("payload"))
+        else:
+            log.info("neznámy typ správy: %s", typ)
+
+    async def on_binary(self, data: bytes) -> None:
+        if self.state != State.LISTENING or self._decoder is None:
+            return  # počas spracovania a hovorenia mikrofón ignorujeme (bez AEC)
+        opus = proto.unwrap_binary(data, self.protocol_version)
+        if not opus:
+            return
+        try:
+            pcm = self._decoder.decode(opus)
+        except Exception as e:  # poškodený rámec
+            log.warning("chyba dekódovania Opus: %s", e)
+            return
+        self._pcm.extend(pcm)
+        if self.listen_mode == "auto" or self.listen_mode == "realtime":
+            if self._vad.feed(pcm).utterance_ended:
+                await self._end_of_utterance()
+
+    async def close(self) -> None:
+        if self._turn_task and not self._turn_task.done():
+            self._turn_task.cancel()
+            try:
+                await self._turn_task
+            except (asyncio.CancelledError, Exception):
+                pass
+
+    # ------------------------------------------------------------- spracovanie
+
+    async def _on_hello(self, msg: dict[str, Any]) -> None:
+        hello = proto.parse_hello(msg)
+        self.protocol_version = hello.version
+        self.uplink = hello.audio_params
+        self._decoder = OpusDecoder(self.uplink.sample_rate, self.uplink.channels,
+                                    self.uplink.frame_duration)
+        self._vad.sample_rate = self.uplink.sample_rate
+        self.state = State.IDLE
+        await self._send_json(proto.server_hello(self.session_id, self.downlink))
+        log.info("hello od zariadenia %s, protokol v%d, uplink %s",
+                 self.device_id, self.protocol_version, self.uplink)
+
+    async def _on_listen(self, msg: dict[str, Any]) -> None:
+        state = msg.get("state")
+        if state == "start":
+            if self._turn_task and not self._turn_task.done():
+                await self.abort("listen_start")
+            self.listen_mode = msg.get("mode", "auto")
+            self._start_listening()
+        elif state == "stop":
+            if self.state == State.LISTENING:
+                await self._end_of_utterance()
+        elif state == "detect":
+            log.info("wake word: %s", msg.get("text"))
+
+    def _start_listening(self) -> None:
+        self._pcm.clear()
+        self._vad.reset()
+        self.state = State.LISTENING
+
+    async def _end_of_utterance(self) -> None:
+        pcm = bytes(self._pcm)
+        self._pcm.clear()
+        self._vad.reset()
+        speech = len(pcm) >= self.uplink.sample_rate * 2 * self.settings.vad_min_speech_ms // 1000
+        if not speech:
+            # nič zmysluplné – počúvame ďalej (auto) alebo sa vrátime do IDLE (manual)
+            self.state = State.LISTENING if self.listen_mode != "manual" else State.IDLE
+            return
+        self.state = State.PROCESSING
+        self._turn_task = asyncio.create_task(self._run_turn(pcm))
+
+    async def abort(self, reason: str = "") -> None:
+        log.info("abort (%s)", reason)
+        if self._turn_task and not self._turn_task.done():
+            self._turn_task.cancel()
+            try:
+                await self._turn_task
+            except (asyncio.CancelledError, Exception):
+                pass
+        if self.state == State.SPEAKING:
+            await self._send_json(proto.tts_state(self.session_id, "stop"))
+        self.state = State.IDLE
+
+    async def _run_turn(self, pcm: bytes) -> None:
+        self.turns += 1
+        m = TurnMetrics(session_id=self.session_id, turn=self.turns)
+        m.t_speech_end = now_ms()
+        m.audio_in_ms = int(len(pcm) / 2 / self.uplink.sample_rate * 1000)
+        reply_parts: list[str] = []
+        try:
+            text = await self.asr.transcribe(pcm, self.uplink.sample_rate)
+            m.t_asr_done = now_ms()
+            m.transcript_chars = len(text)
+            del pcm  # surové audio nikde neukladáme (NFR-03)
+            if not text:
+                self.state = State.LISTENING if self.listen_mode != "manual" else State.IDLE
+                m.error = "empty_transcript"
+                return
+            await self._send_json(proto.stt(self.session_id, text))
+
+            messages = self.memory.messages_for(text)
+
+            async def tokens():
+                first = True
+                async for tok in self.llm.stream(messages):
+                    if first:
+                        m.t_llm_first_token = now_ms()
+                        first = False
+                    yield tok
+
+            encoder = OpusEncoder(self.downlink.sample_rate, 1, self.downlink.frame_duration)
+            clock = _Pacer(self.downlink.frame_duration, enabled=self.pace_audio)
+            started = False
+            async for sentence in sentences(tokens()):
+                if not m.t_first_sentence:
+                    m.t_first_sentence = now_ms()
+                m.sentences += 1
+                reply_parts.append(sentence)
+                if not started:
+                    self.state = State.SPEAKING
+                    await self._send_json(proto.tts_state(self.session_id, "start"))
+                    started = True
+                await self._send_json(proto.tts_state(self.session_id, "sentence_start", sentence))
+                async for chunk in self.tts.synthesize(sentence):
+                    chunk = resample(chunk, self.tts.sample_rate, self.downlink.sample_rate)
+                    for frame in encoder.feed(chunk):
+                        await self._send_audio(frame, clock, m)
+            for frame in encoder.flush():
+                await self._send_audio(frame, clock, m)
+            if started:
+                await clock.drain()
+                await self._send_json(proto.tts_state(self.session_id, "stop"))
+            self.memory.add_turn(text, " ".join(reply_parts))
+            m.reply_chars = sum(len(p) for p in reply_parts)
+        except asyncio.CancelledError:
+            m.error = "aborted"
+            raise
+        except Exception as e:
+            log.exception("chyba počas otočky")
+            m.error = type(e).__name__
+            await self._send_json(proto.alert(self.session_id, "Chyba",
+                                              "Prepáč, niečo sa pokazilo.", "sad"))
+            if self.state == State.SPEAKING:
+                await self._send_json(proto.tts_state(self.session_id, "stop"))
+        finally:
+            m.t_done = now_ms()
+            self.last_metrics = self.metrics.write(m)
+            if self.state in (State.PROCESSING, State.SPEAKING):
+                # v režime auto sa zariadenie po ``tts stop`` samo vráti do počúvania
+                if self.listen_mode == "manual":
+                    self.state = State.IDLE
+                else:
+                    self._start_listening()
+
+    async def _send_audio(self, frame: bytes, clock: "_Pacer", m: TurnMetrics) -> None:
+        await clock.wait()
+        await self._send_bytes(proto.wrap_binary(frame, self.protocol_version,
+                                                 int(time.time() * 1000)))
+        if not m.t_tts_first_audio:
+            m.t_tts_first_audio = now_ms()
+
+
+class _Pacer:
+    """Posiela audio približne v reálnom čase s malým predstihom.
+
+    Zariadenie nemusí mať veľký buffer a pri ``abort`` chceme prestať rýchlo.
+    """
+
+    def __init__(self, frame_ms: int, lead_ms: int = 400, enabled: bool = True):
+        self.frame_s = frame_ms / 1000
+        self.lead_s = lead_ms / 1000
+        self.enabled = enabled
+        self._start: float | None = None
+        self._sent = 0
+
+    async def wait(self) -> None:
+        if not self.enabled:
+            return
+        loop = asyncio.get_running_loop()
+        if self._start is None:
+            self._start = loop.time()
+        ahead = self._sent * self.frame_s - (loop.time() - self._start)
+        if ahead > self.lead_s:
+            await asyncio.sleep(ahead - self.lead_s)
+        self._sent += 1
+
+    async def drain(self) -> None:
+        if not self.enabled or self._start is None:
+            return
+        loop = asyncio.get_running_loop()
+        remaining = self._sent * self.frame_s - (loop.time() - self._start)
+        if remaining > 0:
+            await asyncio.sleep(remaining)
