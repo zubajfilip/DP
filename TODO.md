@@ -24,7 +24,7 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [x] Poskytovatelia: OpenAI-kompatibilné (OpenAI, Groq, Gemini, Ollama), faster-whisper, ElevenLabs, OpenAI TTS, Piper, fake
 - [x] Meranie latencie po krokoch (`logs/turns.jsonl`)
 - [x] Simulátor zariadenia `tools/fake_device.py`
-- [ ] **[F]** Prvý test s reálnou doskou (OTA → WS → otázka → odpoveď)
+- [ ] **[F]** Prvý test s reálnou doskou – postup krok za krokom v `docs/first-run.md`, sekcia 5
 - [x] **[C]** Silero VAD ako alternatíva k energetickému VAD + porovnanie
 - [x] **[C]** Úvodný pozdrav po wake worde (`listen detect`) – voliteľne
 - [x] **[C]** Emócie na displeji: posielať `{"type":"llm","emotion":...}` podľa obsahu odpovede – mená `thinking`/`happy` overené vo firmvéri (`main/boards/espressif/esp-hi/emoji_display.cc`, `application.cc` volá `SetEmotion`)
@@ -38,6 +38,8 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [x] **[C]** Barge-in / abort počas hovorenia s AEC (režim `realtime`, D10) – overiť na doske s AEC
 - [ ] Vlastné OTA aktualizácie firmvéru (NFR-08) – bezpečnosť podpisu firmvéru (Secure Boot v2, šifrovanie flash/NVS – iba pre sériové zariadenie, `firmware/README.md`)
 
+- [x] **[C]** Poistka: emotikony, `*akcie*` a Markdown sa pred TTS odstránia (D21); prázdna odpoveď → náhradná veta
+- [x] **[C]** Tolerancia detskej reči: tiché segmenty Whispera (D18), prompt o prepise (D19), povely bez diakritiky a R→L
 - [x] **[C]** Hlasitosť hlasom („hlasnejšie“, „potichu“) cez MCP nástroje zariadenia (D11) – overiť na doske
 
 ## Experimenty (kap. Vyhodnotenie)
