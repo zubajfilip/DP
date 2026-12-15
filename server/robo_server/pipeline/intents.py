@@ -7,21 +7,33 @@ modelom: dieťa môže meniť iba to, čo tu výslovne povolíme, a rodič urč�
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Literal
 
-_LOUDER = re.compile(r"\b(hlasnejšie|hlasnejsie|nahlas|pridaj\s+(hlasitosť|hlasitost|zvuk)|"
-                     r"zvýš\s+(hlasitosť|hlasitost|zvuk)|viac\s+nahlas|nepočujem\s+ťa|nepocujem\s+ta)\b",
-                     re.IGNORECASE)
-_QUIETER = re.compile(r"\b(tichšie|tichsie|potichu|potichšie|stíš|stis|stíšiť|uber\s+(hlasitosť|hlasitost|zvuk)|"
-                      r"zníž\s+(hlasitosť|hlasitost|zvuk)|príliš\s+nahlas|moc\s+nahlas)\b",
-                      re.IGNORECASE)
-_SET = re.compile(r"\bhlasitos[tť]\s+(na\s+)?(\d{1,3})\b", re.IGNORECASE)
+def normalize(text: str) -> str:
+    """Zjednotí výslovnosť, ktorú deti 5–8 rokov ešte nemajú ustálenú.
+
+    Odstráni diakritiku (š→s, č→c, ž→z – zároveň pokryje sigmatizmus a prepis bez mäkčeňov)
+    a nahradí r→l (rotacizmus). Sykavky a R/L patria k hláskam, ktoré si deti osvojujú najneskôr
+    a ich chybná výslovnosť je najčastejšia dyslália (Hollá 2015). Vzory nižšie sú preto
+    písané už v tejto zjednotenej podobe.
+    """
+    t = unicodedata.normalize("NFKD", text.lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return t.replace("r", "l")
+
+
+_VOL = r"(hlasitost|zvuk)"
+_LOUDER = re.compile(r"\b(hlasnej\w*|nahlas|pli?daj\s+" + _VOL + r"|zvys\w*\s+" + _VOL + r"|"
+                     r"viac\s+nahlas|nepocujem(\s+ta)?)\b")
+_QUIETER = re.compile(r"\b(ti(c?h)?s+ie|potichu|poti(c?h)?s+ie|stis\w*|ubel\s+" + _VOL + r"|"
+                      r"zniz\w*\s+" + _VOL + r"|pl?ilis\s+nahlas|moc\s+nahlas|velmi\s+nahlas)\b")
+_SET = re.compile(r"\bhlasitost\s+(na\s+)?(\d{1,3})\b")
 
 # Krátke povely, nie otázky typu „Prečo lev reve tak nahlas?“ – tie patria modelu.
 _MAX_WORDS = 6
-_QUESTION = re.compile(r"^\s*(prečo|preco|ako|čo|co|kto|kde|kedy|koľko|kolko|aký|aky|aká|aka|aké|ake|ktor)",
-                       re.IGNORECASE)
+_QUESTION = re.compile(r"^\s*(pleco|ako|co|kto|kde|kedy|kolko|aky|aka|ake|ktol)\b")
 
 
 @dataclass
@@ -31,7 +43,7 @@ class VolumeIntent:
 
 
 def detect_volume_intent(text: str) -> VolumeIntent | None:
-    t = text.strip()
+    t = normalize(text.strip())
     if not t or len(t.split()) > _MAX_WORDS or _QUESTION.search(t):
         return None
     if m := _SET.search(t):

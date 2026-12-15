@@ -136,3 +136,14 @@ async def test_mumbling_gets_repeat_request_without_llm(settings):
     said = [m["text"] for m in dev.sent if m.get("state") == "sentence_start"]
     assert " ".join(said) == settings.unclear_reply and llm.calls == []
     await s.close()
+
+
+def test_intents_tolerate_child_pronunciation():
+    # sigmatizmus (š→s), rotacizmus (r→l), prepis bez diakritiky, zjednodušené „ch“
+    assert detect_volume_intent("hlasnejsie") == VolumeIntent("up")
+    assert detect_volume_intent("Hovol hlasnejši") == VolumeIntent("up")
+    assert detect_volume_intent("Plíliš nahlas!") == VolumeIntent("down")
+    assert detect_volume_intent("tisie prosím") == VolumeIntent("down")
+    assert detect_volume_intent("Stíš sa") == VolumeIntent("down")
+    assert detect_volume_intent("Pleco je tráva zelená a nie nahlas?") is None
+    assert detect_volume_intent("Kde býva tichý slon?") is None
