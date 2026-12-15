@@ -1,0 +1,5 @@
+# Caddy si sám vybaví certifikát Let's Encrypt pre doménu (automatické HTTPS)
+# a WebSocket spojenia preposiela bez ďalšieho nastavenia.
+{$ROBO_DOMAIN} {
+	reverse_proxy robo:8000
+}

@@ -1,0 +1,25 @@
+# Nasadenie na VPS (napr. Hetzner, Falkenstein/Nürnberg – dáta v EÚ). NEOTESTOVANÉ – v prostredí,
+# kde vznikol kód, nebol Docker. Postup: docs/deploy.md
+services:
+  robo:
+    build: ../server
+    env_file: ../server/.env
+    environment:
+      ROBO_PUBLIC_WS_URL: "wss://${ROBO_DOMAIN}/xiaozhi/v1/"
+    volumes:
+      - robo-data:/app/data
+      - robo-logs:/app/logs
+    restart: unless-stopped
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    environment:
+      ROBO_DOMAIN: "${ROBO_DOMAIN}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    restart: unless-stopped
+volumes:
+  robo-data:
+  robo-logs:
+  caddy-data:
