@@ -32,7 +32,7 @@ build-backend = "setuptools.build_meta"
 include = ["robo_server*"]
 
 [tool.setuptools.package-data]
-robo_server = ["prompts/*.txt"]
+robo_server = ["prompts/*.txt", "static/*.html"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

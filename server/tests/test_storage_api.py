@@ -93,3 +93,9 @@ def test_greeting_then_listen(settings):
         ws.send_text(json.dumps({"session_id": sid, "type": "listen", "state": "stop"}))
         msgs, _ = _receive_until_tts_stop(ws)
         assert any(m["type"] == "stt" for m in msgs)
+
+
+def test_parent_page_served(settings):
+    client = TestClient(create_app(settings, asr=FakeASR(), llm=FakeLLM(), tts=FakeTTS()))
+    r = client.get("/rodic")
+    assert r.status_code == 200 and "Robo – rodičovské nastavenia" in r.text

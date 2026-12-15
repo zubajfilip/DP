@@ -5,7 +5,10 @@ from __future__ import annotations
 import logging
 import time
 
+from importlib.resources import files
+
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect, status
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from . import __version__
@@ -44,6 +47,11 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
     def require_admin(x_admin_token: str = Header(default="")) -> None:
         if not settings.admin_token or x_admin_token != settings.admin_token:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "rodičovské API je vypnuté alebo zlý token")
+
+    @app.get("/rodic", response_class=HTMLResponse)
+    async def parent_page() -> str:
+        """Jednoduchá stránka pre rodiča nad rodičovským API (FR-07, FR-08)."""
+        return files("robo_server").joinpath("static/rodic.html").read_text(encoding="utf-8")
 
     # ---------------------------------------------------------------- rodičovské API (FR-07, FR-08)
     @app.get("/api/devices/{device_id}/profile", dependencies=[Depends(require_admin)])
