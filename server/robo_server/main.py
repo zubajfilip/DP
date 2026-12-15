@@ -34,6 +34,18 @@ class ProfileIn(BaseModel):
     interests: str = Field("", max_length=200)
 
 
+def _tz_offset_min(tz: str = "Europe/Bratislava") -> int:
+    """Posun v minútach východne od UTC (firmvér ho pripočíta k času); 60 v zime, 120 v lete."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    try:
+        off = datetime.now(ZoneInfo(tz)).utcoffset()
+    except Exception:  # bez systémovej databázy časových pásiem (napr. slim Docker obraz)
+        return 60
+    return int(off.total_seconds() // 60) if off else 0
+
+
 def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
                storage: Storage | None = None) -> FastAPI:
     settings = settings or get_settings()
@@ -111,7 +123,7 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
                  request.headers.get("device-id"), request.headers.get("user-agent"), current)
         return {
             "websocket": {"url": ws_url, "token": settings.device_token},
-            "server_time": {"timestamp": int(time.time() * 1000), "timezone_offset": 60},
+            "server_time": {"timestamp": int(time.time() * 1000), "timezone_offset": _tz_offset_min()},
             "firmware": {"version": current, "url": ""},
         }
 
