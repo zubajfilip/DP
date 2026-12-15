@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from . import __version__
 from .config import Settings, get_settings
 from .metrics import MetricsSink
+from .memory import MemoryStore
 from .pipeline.asr import build_asr
 from .pipeline.guard import build_guard
 from .pipeline.llm import build_llm
@@ -43,6 +44,7 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
     app.state.llm = llm or build_llm(settings)
     app.state.tts = tts or build_tts(settings)
     app.state.guard = build_guard(settings, app.state.llm)
+    app.state.memory = MemoryStore(settings.memory_ttl_s)
     app.state.metrics = MetricsSink(settings.metrics_path)
     app.state.storage = storage or Storage(settings.db_path)
 
@@ -77,6 +79,7 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
     @app.delete("/api/devices/{device_id}", dependencies=[Depends(require_admin)])
     async def delete_device(device_id: str) -> dict:
         app.state.storage.delete_device_data(device_id)
+        app.state.memory.forget(device_id)
         return {"deleted": device_id}
 
     @app.get("/health")
@@ -135,6 +138,7 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
             metrics=app.state.metrics,
             storage=app.state.storage,
             guard=app.state.guard,
+            memory_store=app.state.memory,
         )
         log.info("zariadenie pripojené: %s", session.device_id)
         try:

@@ -80,3 +80,11 @@ Firmvér XiaoZhi je MCP server a vystavuje nástroje (`self.get_device_status`,
 krátke povely („hlasnejšie“, „potichu“, „hlasitosť na 40“) rozpozná regulárny výraz a vybaví ich
 bez LLM (rýchlejšie, deterministické). Otázky („Prečo lev reve tak nahlas?“) idú modelu.
 Rodič určuje rozsah (`ROBO_VOLUME_MIN/MAX`), takže dieťa si zvuk úplne nevypne ani nepustí naplno.
+
+## D12 – Pamäť rozhovoru podľa zariadenia s expiráciou (RAM), nie Redis
+Firmvér po skončení rozhovoru zatvára WebSocket (`CloseAudioChannel` v `application.cc`, napr. po
+stlačení tlačidla v stave Listening alebo pri výpadku siete) a pri ďalšom prebudení otvára nový.
+Pamäť viazaná na spojenie by sa teda strácala medzi prebudeniami. Server ju preto drží podľa
+`Device-Id` v RAM s expiráciou 5 min od poslednej otočky (`ROBO_MEMORY_TTL_S`, 0 = vypnuté).
+Na disk sa nič nezapisuje a `DELETE /api/devices/{id}` pamäť zmaže hneď. Redis (návrh v DP)
+má zmysel až pri viacerých inštanciách servera.

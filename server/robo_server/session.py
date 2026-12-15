@@ -22,7 +22,7 @@ from .audio.codec import OpusDecoder, OpusEncoder, resample
 from .audio.vad import build_endpointer
 from .config import Settings
 from .device_mcp import DeviceMCP
-from .memory import ConversationMemory
+from .memory import ConversationMemory, MemoryStore
 from .metrics import MetricsSink, TurnMetrics, now_ms
 from .pipeline.asr import ASR
 from .pipeline.guard import GuardRunner, build_guard
@@ -64,6 +64,7 @@ class Session:
         pace_audio: bool = True,
         storage: Storage | None = None,
         guard: GuardRunner | None = None,
+        memory_store: MemoryStore | None = None,
     ):
         self.settings = settings
         self.asr, self.llm, self.tts = asr, llm, tts
@@ -89,7 +90,11 @@ class Session:
         self._barge_vad = self._new_barge_vad(16000)
         self._barge_pcm = bytearray()
         self.barge_ins = 0
-        self.memory = ConversationMemory(self._system_prompt(), max_turns=settings.memory_max_turns)
+        self._memory_store = memory_store
+        if memory_store is not None:
+            self.memory = memory_store.get(device_id, self._system_prompt(), settings.memory_max_turns)
+        else:
+            self.memory = ConversationMemory(self._system_prompt(), max_turns=settings.memory_max_turns)
         self._turn_task: asyncio.Task | None = None
         self._greeting = False
         self._pending_listen = False
@@ -334,6 +339,8 @@ class Session:
                 await self._send_json(proto.tts_state(self.session_id, "stop"))
             reply = " ".join(reply_parts)
             self.memory.add_turn(text, reply)
+            if self._memory_store is not None:
+                self._memory_store.touch(self.device_id)
             m.reply_chars = len(reply)
             if looks_czech(reply):
                 log.warning("odpoveď vyzerá ako čeština")

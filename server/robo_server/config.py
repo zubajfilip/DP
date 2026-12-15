@@ -116,6 +116,7 @@ class Settings(BaseSettings):
 
     # --- pamäť a logy ---
     memory_max_turns: int = 8
+    memory_ttl_s: float = 300.0  # pamäť medzi prebudeniami (RAM, podľa Device-Id); 0 = iba spojenie
     metrics_path: str = "logs/turns.jsonl"
 
 

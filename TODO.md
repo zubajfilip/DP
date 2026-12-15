@@ -22,7 +22,7 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [x] **[C]** Silero VAD ako alternatíva k energetickému VAD + porovnanie
 - [x] **[C]** Úvodný pozdrav po wake worde (`listen detect`) – voliteľne
 - [x] **[C]** Emócie na displeji: posielať `{"type":"llm","emotion":...}` podľa obsahu odpovede – mená `thinking`/`happy` overené vo firmvéri (`main/boards/espressif/esp-hi/emoji_display.cc`, `application.cc` volá `SetEmotion`)
-- [ ] **[C]** Redis pre konverzačnú pamäť (podľa návrhu) + expirácia relácie – zatiaľ pamäť v RAM na jedno WS spojenie; Redis má zmysel až pri viacerých inštanciách servera
+- [x] **[C]** Pamäť medzi prebudeniami podľa Device-Id s expiráciou 5 min v RAM (D12); Redis až pri viacerých inštanciách
 - [x] **[C]** Personalizácia per zariadenie (vek, záujmy podľa `Device-Id`) – FR-07
 - [x] **[C]** Rodičovský prehľad tém bez obsahu – FR-08 (klasifikácia témy LLM-kom, ukladať iba kategóriu)
 - [x] **[C]** Výstupná kontrola odpovede (`ROBO_OUTPUT_GUARD=openai|llm`, D9) – ešte treba zmerať s kľúčom (VO2)
