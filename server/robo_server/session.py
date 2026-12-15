@@ -21,10 +21,12 @@ from typing import Any
 from .audio.codec import OpusDecoder, OpusEncoder, resample
 from .audio.vad import build_endpointer
 from .config import Settings
+from .device_mcp import DeviceMCP
 from .memory import ConversationMemory
 from .metrics import MetricsSink, TurnMetrics, now_ms
 from .pipeline.asr import ASR
 from .pipeline.guard import GuardRunner, build_guard
+from .pipeline.intents import detect_volume_intent, new_volume
 from .pipeline.language import looks_czech
 from .pipeline.llm import LLM
 from .pipeline.sentences import sentences
@@ -74,6 +76,7 @@ class Session:
         self._bg_tasks: set[asyncio.Task] = set()
 
         self.session_id = str(uuid.uuid4())
+        self.mcp = DeviceMCP(send_json, self.session_id)
         self.state = State.CONNECTED
         self.protocol_version = 1
         self.listen_mode = "auto"
@@ -123,7 +126,7 @@ class Session:
         elif typ == "abort":
             await self.abort(reason=msg.get("reason", ""))
         elif typ == "mcp":
-            log.debug("MCP správa zo zariadenia (zatiaľ nevyužívame): %s", msg.get("payload"))
+            self.mcp.handle(msg.get("payload"))
         else:
             log.info("neznámy typ správy: %s", typ)
 
@@ -193,6 +196,8 @@ class Session:
             self._barge_vad = self._new_barge_vad(self.uplink.sample_rate)
         self.state = State.IDLE
         await self._send_json(proto.server_hello(self.session_id, self.downlink))
+        if self.settings.device_tools and hello.features.get("mcp") and not self.mcp.ready:
+            self._background(self.mcp.warmup())
         log.info("hello od zariadenia %s, protokol v%d, uplink %s",
                  self.device_id, self.protocol_version, self.uplink)
 
@@ -274,7 +279,11 @@ class Session:
             await self._send_json(proto.stt(self.session_id, text))
             await self._emotion("thinking", "🤔")
 
+            command_reply = await self._device_command(text)
             messages = self.memory.messages_for(text)
+
+            async def fixed():
+                yield command_reply
 
             async def tokens():
                 it = aiter(self.llm.stream(messages))
@@ -291,7 +300,7 @@ class Session:
             clock = _Pacer(self.downlink.frame_duration, enabled=self.pace_audio)
             started = False
             blocked = False
-            async for sentence in sentences(tokens()):
+            async for sentence in sentences(fixed() if command_reply else tokens()):
                 if not m.t_first_sentence:
                     m.t_first_sentence = now_ms()
                 if self.guard.enabled:
@@ -329,7 +338,8 @@ class Session:
             if looks_czech(reply):
                 log.warning("odpoveď vyzerá ako čeština")
                 m.extra["czech_suspected"] = True
-            self._log_topic(text)
+            if not command_reply:
+                self._log_topic(text)
         except asyncio.CancelledError:
             m.error = "aborted"
             raise
@@ -346,6 +356,28 @@ class Session:
                     self.state = State.IDLE
                 else:
                     self._start_listening()
+
+    async def _device_command(self, text: str) -> str:
+        """Vybaví pevný povel (hlasitosť) cez MCP nástroje zariadenia; vráti vetu na vyslovenie."""
+        intent = detect_volume_intent(text)
+        if not (intent and self.mcp.ready and self.mcp.has("self.audio_speaker.set_volume")):
+            return ""
+        s = self.settings
+        try:
+            current = await self.mcp.get_volume()
+            target = new_volume(current if current is not None else 60, intent,
+                                s.volume_step, s.volume_min, s.volume_max)
+            await self.mcp.set_volume(target)
+        except Exception as e:
+            log.warning("zmena hlasitosti zlyhala: %s", e)
+            return ""  # necháme odpovedať model
+        if current is not None and target == current:
+            if intent.action == "set":
+                return "Hlasitosť už je takto nastavená."
+            return "Hlasnejšie to už nejde." if intent.action == "up" else "Tichšie to už nejde."
+        if intent.action == "up" or (current is not None and target > current):
+            return "Dobre, budem hovoriť hlasnejšie."
+        return "Dobre, budem hovoriť tichšie."
 
     async def _fail_gracefully(self) -> None:
         """Pri výpadku ASR/LLM sa pokúsime povedať náhradnú vetu; ak zlyhá aj TTS, pošleme alert."""
@@ -374,7 +406,10 @@ class Session:
             except Exception as e:  # log tém nesmie zhodiť reláciu
                 log.warning("klasifikácia témy zlyhala: %s", e)
 
-        t = asyncio.create_task(run())
+        self._background(run())
+
+    def _background(self, coro) -> None:
+        t = asyncio.create_task(coro)
         self._bg_tasks.add(t)
         t.add_done_callback(self._bg_tasks.discard)
 

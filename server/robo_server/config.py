@@ -89,7 +89,12 @@ class Settings(BaseSettings):
     # hovorenia; keď v ňom VAD zachytí reč, server prestane hovoriť a počúva novú otázku.
     barge_in: bool = True
     barge_in_min_speech_ms: int = 400  # prísnejšie ako bežný VAD – zvyšky ozveny nesmú prerušiť
-    topic_log_enabled: bool = True  # FR-08: po otočke klasifikovať tému (iba kategória)
+    topic_log_enabled: bool = True
+    # Ovládanie zariadenia cez jeho MCP nástroje (zatiaľ iba hlasitosť, pevnými pravidlami)
+    device_tools: bool = True
+    volume_step: int = 20
+    volume_min: int = 20  # dieťa si nevypne zvuk úplne
+    volume_max: int = 90  # FR-08: po otočke klasifikovať tému (iba kategória)
 
     # --- výstupná kontrola odpovede (VO2, druhá vrstva za systémovým promptom) ---
     # none = len prompt; openai = bezplatné OpenAI Moderation API; llm = ten istý LLM ako sudca

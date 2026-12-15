@@ -31,6 +31,8 @@ Legenda: **[F]** = potrebuje Filipa (hardvér, účty, rozhodnutie), **[C]** = m
 - [x] **[C]** Barge-in / abort počas hovorenia s AEC (režim `realtime`, D10) – overiť na doske s AEC
 - [ ] Vlastné OTA aktualizácie firmvéru (NFR-08) – bezpečnosť podpisu firmvéru
 
+- [x] **[C]** Hlasitosť hlasom („hlasnejšie“, „potichu“) cez MCP nástroje zariadenia (D11) – overiť na doske
+
 ## Experimenty (kap. Vyhodnotenie)
 - [ ] **[F]** Nahrať sadu ~50 slovenských detských otázok (WAV 16 kHz) – so súhlasom rodičov
 - [x] **[C]** Skript na WER (jiwer) nad touto sadou pre OpenAI / Groq / lokálny Whisper

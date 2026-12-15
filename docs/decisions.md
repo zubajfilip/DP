@@ -71,3 +71,12 @@ VAD s prísnejšou minimálnou dĺžkou reči (`ROBO_BARGE_IN_MIN_SPEECH_MS`, 40
 `tts stop` a pokračuje v počúvaní, pričom už zachytený začiatok otázky zachová. Bez AEC by robot
 počul sám seba. Pri `abort` zo zariadenia (napr. wake word počas reči) server zruší otočku a pošle
 `tts stop` – opravená chyba, keď sa `tts stop` po zrušení neposlal.
+
+## D11 – Ovládanie zariadenia pevnými pravidlami, nie nástrojmi v rukách LLM
+Firmvér XiaoZhi je MCP server a vystavuje nástroje (`self.get_device_status`,
+`self.audio_speaker.set_volume`, jas, ...; `main/mcp_tools.cc`). Server s ním hovorí legacy tokom
+`2024-11-05` (initialize → tools/list → tools/call), ktorý firmvér podporuje aj popri novej verzii
+(`docs/mcp-protocol.md` vo firmvéri, sekcia 9). Nástroje však **nevoláme z jazykového modelu**:
+krátke povely („hlasnejšie“, „potichu“, „hlasitosť na 40“) rozpozná regulárny výraz a vybaví ich
+bez LLM (rýchlejšie, deterministické). Otázky („Prečo lev reve tak nahlas?“) idú modelu.
+Rodič určuje rozsah (`ROBO_VOLUME_MIN/MAX`), takže dieťa si zvuk úplne nevypne ani nepustí naplno.
