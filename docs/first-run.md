@@ -78,13 +78,13 @@ overené**. Odporúčané poradie (každý krok stavia na predošlom):
 
 | # | čo skúsiť | čo má byť v logu servera / na doske | súvisí s |
 |---|---|---|---|
-| 1 | zapnúť dosku po nastavení OTA URL | `OTA dotaz od <MAC>`, potom po prebudení `zariadenie pripojené` a `hello od zariadenia … protokol v1` | OTA, D3 |
+| 1 | zapnúť dosku po nastavení OTA URL | `OTA dotaz od <MAC>`, potom po prebudení `zariadenie pripojené` a `hello od zariadenia … protokol v1` | OTA, D1, D4 |
 | 2 | prebudiť a položiť otázku (`fake` poskytovatelia) | na displeji prepis, zaznie tón; `logs/turns.jsonl` má nový riadok | protokol |
 | 3 | to isté s reálnymi poskytovateľmi (variant D alebo A) | odpoveď po slovensky, `first_audio_ms` v `turns.jsonl` | H1 |
 | 4 | prebudenie frázou | `wake word: <text>` a riadok v `logs/events.jsonl` | H3 |
 | 5 | po pripojení počkať 2 s | `MCP nástroje zariadenia: self.audio_speaker.set_volume, …` | D11 |
 | 6 | povedať „hlasnejšie“ / „potichu“ / „hlasitosť na 40“ | hlasitosť sa zmení, odpoveď „Dobre, budem hovoriť …“ | D11 |
-| 7 | povedať iba „ehm“ | „Prepáč, to mi ušlo. Povieš to ešte raz?“, LLM sa nevolá | D16 |
+| 7 | povedať iba „ehm“ | „Prepáč, to mi ušlo. Povieš to ešte raz?“, LLM sa nevolá | `intents.py` |
 | 8 | prerušiť odpoveď tlačidlom | `abort (…)`, odpoveď stíchne | protokol |
 | 9 | doska s AEC (režim `realtime`): skočiť do reči počas odpovede | `barge-in: dieťa hovorí počas odpovede, prerušujem` | D10 |
 | 10 | dva rozhovory za sebou do 5 min („Ako sa volá mačka?“ → „A čo je?“) | druhá odpoveď nadväzuje na prvú | D12 |
