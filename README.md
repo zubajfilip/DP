@@ -35,6 +35,7 @@ nie je nutné prepisovať, stačí ho nasmerovať na náš server.
 | `tools/mic_client.py` | notebook ako zariadenie: mikrofón → server → reproduktor |
 | `tools/safety_eval/` | 100 testovacích promptov + vyhodnotenie (H2), aj s výstupnou kontrolou |
 | `tools/wer_eval.py`, `tools/vad_compare.py`, `tools/tts_samples.py` | WER, porovnanie VAD, ukážky TTS |
+| `tools/latency_report.py` | súhrn latencie po krokoch a konfiguráciách z `logs/turns.jsonl` (H1) |
 | `tools/wakeword/` | syntetické vzorky prebúdzacieho slova „Ahoj Mimi“ |
 | `firmware/` | ako zostaviť a nasmerovať firmvér XiaoZhi na náš server |
 | `docs/` | architektúra, poskytovatelia, rozhodnutia (D1–D11), prvé spustenie, prebúdzacie slovo |

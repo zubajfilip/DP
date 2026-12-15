@@ -142,6 +142,18 @@ class Settings(BaseSettings):
     metrics_path: str = "logs/turns.jsonl"
 
 
+def config_label(s: Settings) -> str:
+    """Krátky popis konfigurácie do metrík – podľa neho sa porovnávajú varianty A/B/C/G."""
+    asr_model = {"openai": s.asr_model, "gemini": s.gemini_asr_model,
+                 "local": s.local_whisper_model}.get(s.asr_provider, "")
+    tts_model = {"elevenlabs": s.elevenlabs_model, "openai": s.openai_tts_model,
+                 "gemini": s.gemini_tts_model, "piper": s.piper_model_path.rsplit("/", 1)[-1]
+                 }.get(s.tts_provider, "")
+    llm = s.llm_model if s.llm_provider != "fake" else "fake"
+    return (f"asr={s.asr_provider}:{asr_model}|llm={llm}|tts={s.tts_provider}:{tts_model}"
+            f"|vad={s.vad_provider}|guard={s.output_guard}")
+
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

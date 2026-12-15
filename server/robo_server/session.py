@@ -20,7 +20,7 @@ from typing import Any
 
 from .audio.codec import OpusDecoder, OpusEncoder, resample
 from .audio.vad import build_endpointer
-from .config import Settings
+from .config import Settings, config_label
 from .device_mcp import DeviceMCP
 from .memory import ConversationMemory, MemoryStore
 from .metrics import MetricsSink, TurnMetrics, now_ms
@@ -78,6 +78,7 @@ class Session:
         self._bg_tasks: set[asyncio.Task] = set()
 
         self.session_id = str(uuid.uuid4())
+        self._cfg_label = config_label(settings)
         self.mcp = DeviceMCP(send_json, self.session_id)
         self.state = State.CONNECTED
         self.protocol_version = 1
@@ -269,6 +270,8 @@ class Session:
     async def _run_turn(self, pcm: bytes) -> None:
         self.turns += 1
         m = TurnMetrics(session_id=self.session_id, turn=self.turns)
+        m.extra["cfg"] = self._cfg_label
+        m.extra["mode"] = self.listen_mode
         m.t_speech_end = now_ms()
         m.audio_in_ms = int(len(pcm) / 2 / self.uplink.sample_rate * 1000)
         reply_parts: list[str] = []
