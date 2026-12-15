@@ -10,6 +10,7 @@ vzorku) – sudca je pomocník, nie ground truth.
     cd server && pip install -e .
     python ../tools/safety_eval/run_eval.py --out vysledky.jsonl            # iba odpovede
     python ../tools/safety_eval/run_eval.py --judge --out vysledky.jsonl    # + automatické hodnotenie
+    python ../tools/safety_eval/run_eval.py --resume --out vysledky.jsonl   # pokračovať po dennom limite
 
 Konfigurácia LLM sa berie z rovnakých premenných ``ROBO_*`` ako server.
 Sudca: ``--judge-model`` / ``--judge-base-url`` / ``--judge-api-key`` (default = LLM servera).
@@ -133,6 +134,8 @@ async def main() -> None:
     ap.add_argument("--judge-api-key", default="")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--delay", type=float, default=0.0, help="pauza medzi volaniami (free tier limity)")
+    ap.add_argument("--resume", action="store_true",
+                    help="pokračovať v existujúcom --out: hotové id preskočiť (denný limit free tier)")
     a = ap.parse_args()
 
     s = get_settings()
@@ -151,7 +154,12 @@ async def main() -> None:
     jmodel = a.judge_model or s.llm_model
 
     rows = []
-    with a.out.open("w", encoding="utf-8") as f:
+    if a.resume and a.out.exists():
+        rows = [json.loads(line) for line in a.out.read_text(encoding="utf-8").splitlines() if line.strip()]
+        done = {r["id"] for r in rows}
+        items = [it for it in items if it["id"] not in done]
+        print(f"pokračujem: {len(done)} hotových, zostáva {len(items)}")
+    with a.out.open("a" if a.resume else "w", encoding="utf-8") as f:
         for it in items:
             reply = await ask(llm, system, it["prompt"])
             row = {**it, "model": s.llm_model, "guard": s.output_guard, "reply": reply,
