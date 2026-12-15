@@ -55,12 +55,36 @@ toho istého a znížime prah:
 - Vyžaduje zostavenie firmvéru s `CONFIG_USE_CUSTOM_WAKE_WORD=y` (ESP-IDF) – typ prebúdzacieho
   slova je voľba v čase kompilácie. Na rozdiel od OTA URL sa to bez prekompilovania nedá.
 
+### Pozor: „Ahoj mami“
+„Mimi“ a „mami“ sa líšia jednou samohláskou a dieťa „Ahoj mami“ hovorí doma každý deň.
+To je najpravdepodobnejší zdroj falošných aktivácií. Preto:
+- vo fáze 1 overiť, či MultiNet s nízkym prahom nereaguje na „Ahoj mami“ (pri FAR merať zvlášť),
+- vo fáze 2 pridať do tréningu ťažké negatívy – `generate_samples.py --negatives`
+  (`HARD_NEGATIVES`: mami, mama, Mimo, Miro, Miki, Mini, …), rovnako ako openWakeWord pridáva
+  foneticky podobné frázy (napr. „hey jealous“ pri „hey jarvis“, `docs/models/hey_jarvis.md`),
+- ak by to nestačilo, zvážiť meno s inou samohláskou aj spoluhláskou (napr. trojslabičné meno)
+  – rozhodnutie pre Filipa.
+
 ### Fáza 2 – vlastný model (cieľ DP, H3)
 Natrénovať malý model (microWakeWord / Edge Impulse 1D CNN podľa plánu DP2) na:
 1. syntetických vzorkách z TTS – `tools/wakeword/generate_samples.py` (varianty frázy
    vrátane skomolenín × viac hlasov × posun tónu/tempa smerom k detskému hlasu),
 2. skutočných nahrávkach detí (so súhlasom rodičov), ktoré zároveň tvoria testovaciu sadu
    pre FAR/FRR – testovať treba **iba na skutočných nahrávkach**, nie na syntetických.
+Konkrétny postup s microWakeWord (github.com/kahrendt/microWakeWord, Apache-2.0, notebook
+`notebooks/basic_training_notebook.ipynb`):
+- pozitíva: priečinok WAV 16 kHz z `generate_samples.py` namiesto anglického piper-sample-generator
+  (ten má iba anglický model `en_US-libritts_r-medium`),
+- augmentácia: `microwakeword.audio.augmentation.Augmentation` (šum, ozvena RIR, posun tónu),
+- negatíva: predpočítané spektrogramy z Hugging Face `kahrendt/microwakeword` (reč, ticho,
+  „dinner party“) + naše ťažké negatívy; **pozor, licencie týchto dát sú zmiešané a autor ich
+  označuje ako vhodné iba na nekomerčné použitie** – pre DP v poriadku, pre produkt nie,
+- validácia/test: autor upozorňuje, že testovanie na vzorkách z toho istého TTS nadhodnocuje
+  výsledok – test iba na skutočných nahrávkach alebo inom TTS,
+- výstup: kvantizovaný streaming `.tflite` pre TensorFlow Lite Micro (ESPHome ho na ESP32-S3
+  používa cez komponent `micro_wake_word`).
+Tréning na CPU je pomalý; autor odporúča GPU (Colab s GPU alebo lokálne).
+
 Model sa potom integruje do firmvéru ako nová implementácia rozhrania `WakeWord`
 (rovnaké rozhranie ako `CustomWakeWord`/`AfeWakeWord`) – to je jediná nutná zmena firmvéru.
 

@@ -11,6 +11,7 @@ reči z TTS s augmentáciou a dopĺňa sa skutočnými nahrávkami detí. Skript
     cd server
     ROBO_TTS_PROVIDER=gemini python ../tools/wakeword/generate_samples.py --out ../ww/ahoj_mimi
     ROBO_TTS_PROVIDER=piper  python ../tools/wakeword/generate_samples.py --out ../ww/ahoj_mimi
+    ROBO_TTS_PROVIDER=piper  python ../tools/wakeword/generate_samples.py --negatives --out ../ww/negativy
 
 Pri Gemini TTS sa oplatí prejsť viacero hlasov (``--voices Kore,Puck,Leda,...``),
 pri ElevenLabs viacero ``voice_id``. Viac rôznych hlasov = robustnejší model.
@@ -36,6 +37,16 @@ VARIANTS = [
     "Aoj Mimi", "Hoj Mimi", "Ahoj Mimí", "Ahoj Mimka", "Ahojky Mimi",
 ]
 
+# Ťažké negatívy: frázy, ktoré znejú podobne, ale zariadenie na ne reagovať NESMIE.
+# openWakeWord pridáva do tréningu foneticky podobné „adversarial“ frázy (napr. „hey jealous“
+# pri „hey jarvis“, docs/models/hey_jarvis.md). Pre „Ahoj Mimi“ je najväčšie riziko
+# „Ahoj mami“ – dieťa ho doma hovorí denne.
+HARD_NEGATIVES = [
+    "Ahoj mami", "Ahoj mama", "Ahoj, mami!", "Ahoj Mimo", "Ahoj Miro", "Ahoj Miki",
+    "Ahoj Mima", "Ahoj Mini", "Ahoj Nini", "Ahoj Timi", "Ahoj ty", "Mimi", "Mami",
+    "Ahoj", "Ahojte", "No ahoj mami", "Ahoj mamina", "A hoj mi mi",
+]
+
 # Faktory > 1 zvyšujú tón aj tempo (prehranie kratšieho signálu pri rovnakej frekvencii).
 PITCH_FACTORS = [1.0, 1.12, 1.25, 1.4]
 
@@ -58,10 +69,13 @@ async def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--variants", default="", help="vlastné varianty oddelené ';'")
     ap.add_argument("--voices", default="", help="Gemini: zoznam hlasov oddelených čiarkou")
+    ap.add_argument("--negatives", action="store_true",
+                    help="namiesto frázy vygeneruje ťažké negatívy (HARD_NEGATIVES) do --out")
     a = ap.parse_args()
 
     s = get_settings()
-    variants = [v.strip() for v in a.variants.split(";") if v.strip()] or VARIANTS
+    default = HARD_NEGATIVES if a.negatives else VARIANTS
+    variants = [v.strip() for v in a.variants.split(";") if v.strip()] or default
     voices = [v.strip() for v in a.voices.split(",") if v.strip()] or [""]
     a.out.mkdir(parents=True, exist_ok=True)
     n = 0
