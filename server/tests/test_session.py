@@ -150,3 +150,27 @@ def test_asr_timeout_speaks_fallback(settings):
     assert audio > 0
     rec = json.loads(open(settings.metrics_path).read().splitlines()[-1])
     assert rec["error"] == "TimeoutError"
+
+
+def test_silence_in_auto_mode_is_not_sent_to_asr(settings):
+    settings.max_utterance_s = 1.0
+
+    class CountingASR(FakeASR):
+        calls = 0
+
+        async def transcribe(self, pcm, rate):
+            CountingASR.calls += 1
+            return await super().transcribe(pcm, rate)
+
+    app = create_app(settings, asr=CountingASR(), llm=FakeLLM(), tts=FakeTTS(24000, ms_per_char=2))
+    with TestClient(app) as client, client.websocket_connect("/xiaozhi/v1/") as ws:
+        ws.send_text(json.dumps(HELLO))
+        sid = ws.receive_json()["session_id"]
+        ws.send_text(json.dumps({"session_id": sid, "type": "listen", "state": "start", "mode": "auto"}))
+        for f in _frames(silence(1500)):
+            ws.send_bytes(f)
+        # potom reálna otázka – musí prejsť
+        for f in _frames(tone(900) + silence(1200)):
+            ws.send_bytes(f)
+        _receive_until_tts_stop(ws)
+    assert CountingASR.calls == 1

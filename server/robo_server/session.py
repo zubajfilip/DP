@@ -188,9 +188,13 @@ class Session:
 
     async def _end_of_utterance(self) -> None:
         pcm = bytes(self._pcm)
+        vad_heard_speech = self._vad.started
         self._pcm.clear()
         self._vad.reset()
-        speech = len(pcm) >= self.uplink.sample_rate * 2 * self.settings.vad_min_speech_ms // 1000
+        long_enough = len(pcm) >= self.uplink.sample_rate * 2 * self.settings.vad_min_speech_ms // 1000
+        # V režime auto posielame do ASR iba vtedy, ak VAD naozaj zachytil reč – inak by
+        # 10 s ticha skončilo v ASR, kde Whisper na tichu známe halucinuje text.
+        speech = long_enough and (vad_heard_speech or self.listen_mode == "manual")
         if not speech:
             # nič zmysluplné – počúvame ďalej (auto) alebo sa vrátime do IDLE (manual)
             self.state = State.LISTENING if self.listen_mode != "manual" else State.IDLE
