@@ -71,3 +71,24 @@ V logu servera by sa malo objaviť `OTA dotaz od <MAC> ...` a po prebudení `zar
 | pripojí sa, ale nič nepočuť | `ROBO_TTS_PROVIDER` a kľúče; s `fake` zaznie iba tón |
 | odpoveď sa nespustí po otázke | režim `auto`: zvýš/zníž `ROBO_VAD_ENERGY_THRESHOLD`, prípadne `ROBO_VAD_PROVIDER=silero` |
 | odpoveď je useknutá | `ROBO_TTS_SAMPLE_RATE=16000` (niektoré dosky) |
+
+## 5. Kontrolný zoznam pre prvé testovanie s doskou
+Všetko nižšie je pokryté testami so simulovaným zariadením, ale **na reálnej doske ešte nebolo
+overené**. Odporúčané poradie (každý krok stavia na predošlom):
+
+| # | čo skúsiť | čo má byť v logu servera / na doske | súvisí s |
+|---|---|---|---|
+| 1 | zapnúť dosku po nastavení OTA URL | `OTA dotaz od <MAC>`, potom po prebudení `zariadenie pripojené` a `hello od zariadenia … protokol v1` | OTA, D3 |
+| 2 | prebudiť a položiť otázku (`fake` poskytovatelia) | na displeji prepis, zaznie tón; `logs/turns.jsonl` má nový riadok | protokol |
+| 3 | to isté s reálnymi poskytovateľmi (variant D alebo A) | odpoveď po slovensky, `first_audio_ms` v `turns.jsonl` | H1 |
+| 4 | prebudenie frázou | `wake word: <text>` a riadok v `logs/events.jsonl` | H3 |
+| 5 | po pripojení počkať 2 s | `MCP nástroje zariadenia: self.audio_speaker.set_volume, …` | D11 |
+| 6 | povedať „hlasnejšie“ / „potichu“ / „hlasitosť na 40“ | hlasitosť sa zmení, odpoveď „Dobre, budem hovoriť …“ | D11 |
+| 7 | povedať iba „ehm“ | „Prepáč, to mi ušlo. Povieš to ešte raz?“, LLM sa nevolá | D16 |
+| 8 | prerušiť odpoveď tlačidlom | `abort (…)`, odpoveď stíchne | protokol |
+| 9 | doska s AEC (režim `realtime`): skočiť do reči počas odpovede | `barge-in: dieťa hovorí počas odpovede, prerušujem` | D10 |
+| 10 | dva rozhovory za sebou do 5 min („Ako sa volá mačka?“ → „A čo je?“) | druhá odpoveď nadväzuje na prvú | D12 |
+| 11 | hodinu nechať bežať rádio/rozprávku | počet `wake` v `events.jsonl` = falošné prebudenia (`tools/wakeword/far_frr.py far`) | H3 |
+
+Pri každom probléme pomôže výstup servera v termináli a posledný riadok `turns.jsonl`
+(pole `error`, `extra`).
