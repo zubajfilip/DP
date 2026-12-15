@@ -76,7 +76,9 @@ Kokoro-82M (Apache-2.0) je kvalitný a malý TTS model, ale podporuje iba angli�
 ## Odporúčanie na začiatok
 
 Na vývoj a testovanie: **variant G (všetko Gemini)** ak bude študentský kľúč, inak
-**Groq ASR + Gemini LLM + Piper TTS** (variant B) – všetko zadarmo. ElevenLabs a GPT-4o zapnúť až na merania, ktoré pôjdu do práce,
+**Groq ASR + Gemini LLM + Piper TTS** (variant B) – všetko zadarmo. **Pozor:** Gemini iba vtedy,
+keď s prototypom hovorí dospelý (D17). Bezplatná možnosť bez Gemini je **variant D** (Groq ASR +
+Groq LLM `openai/gpt-oss-120b` + Piper, so Zero Data Retention) – slovenčinu LLM treba overiť. ElevenLabs a GPT-4o zapnúť až na merania, ktoré pôjdu do práce,
 aby výsledky zodpovedali navrhnutej architektúre (alebo upraviť návrh v práci).
 
 ## Poznámka (15. 12. 2026): nový OpenAI model prepisu
