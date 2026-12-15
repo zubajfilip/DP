@@ -70,6 +70,15 @@ class Settings(BaseSettings):
     child_interests: str = "zvieratá, vesmír, dinosaury"
     assistant_name: str = "Robo"
 
+    # --- správanie relácie ---
+    greeting_on_wake: str = ""  # napr. "Ahoj, počúvam ťa." – prázdne = bez pozdravu
+    send_emotions: bool = True  # posielať zariadeniu {"type":"llm","emotion":...} pre displej
+    topic_log_enabled: bool = True  # FR-08: po otočke klasifikovať tému (iba kategória)
+
+    # --- úložisko a rodičovské API ---
+    db_path: str = "data/robo.db"
+    admin_token: str = ""  # prázdne = rodičovské API vypnuté
+
     # --- pamäť a logy ---
     memory_max_turns: int = 8
     metrics_path: str = "logs/turns.jsonl"

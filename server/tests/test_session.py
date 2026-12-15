@@ -63,16 +63,18 @@ def test_full_turn_auto_mode(settings):
             ws.send_bytes(f)
         msgs, audio = _receive_until_tts_stop(ws)
 
-    types = [(m["type"], m.get("state")) for m in msgs]
+    types = [(m["type"], m.get("state")) for m in msgs if m["type"] != "llm"]
+    assert {"session_id": hello["session_id"], "type": "llm", "emotion": "thinking", "text": "🤔"} in msgs
     assert ("stt", None) in types
     assert types[types.index(("stt", None)) + 1] == ("tts", "start")
     sentences = [m["text"] for m in msgs if m.get("state") == "sentence_start"]
     assert sentences == ["Dobrá otázka!", "Čo myslíš, akú farbu má slnko?"]
     assert audio > 0
     # systémový prompt je prvý a obsahuje personalizáciu
-    assert llm.last_messages[0]["role"] == "system"
-    assert "Vek dieťaťa: 6" in llm.last_messages[0]["content"]
-    assert llm.last_messages[-1] == {"role": "user", "content": "Prečo je obloha modrá?"}
+    conv = llm.calls[0]
+    assert conv[0]["role"] == "system"
+    assert "Vek dieťaťa: 6" in conv[0]["content"]
+    assert conv[-1] == {"role": "user", "content": "Prečo je obloha modrá?"}
 
 
 def test_manual_mode_and_memory(settings):
@@ -88,8 +90,9 @@ def test_manual_mode_and_memory(settings):
                 ws.send_bytes(f)
             ws.send_text(json.dumps({"session_id": sid, "type": "listen", "state": "stop"}))
             _receive_until_tts_stop(ws)
-    # druhé volanie LLM obsahuje predchádzajúcu otočku
-    roles = [m["role"] for m in llm.last_messages]
+    # druhé konverzačné volanie LLM obsahuje predchádzajúcu otočku
+    conv = [c for c in llm.calls if "Voláš sa" in c[0]["content"]]
+    roles = [m["role"] for m in conv[-1]]
     assert roles == ["system", "user", "assistant", "user"]
 
 

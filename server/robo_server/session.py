@@ -24,11 +24,14 @@ from .config import Settings
 from .memory import ConversationMemory
 from .metrics import MetricsSink, TurnMetrics, now_ms
 from .pipeline.asr import ASR
+from .pipeline.language import looks_czech
 from .pipeline.llm import LLM
 from .pipeline.sentences import sentences
+from .pipeline.topics import classify_topic
 from .pipeline.tts import TTS
 from .prompts import load_system_prompt
 from .protocol import xiaozhi as proto
+from .storage import Storage
 
 log = logging.getLogger(__name__)
 
@@ -56,6 +59,7 @@ class Session:
         device_id: str = "",
         metrics: MetricsSink | None = None,
         pace_audio: bool = True,
+        storage: Storage | None = None,
     ):
         self.settings = settings
         self.asr, self.llm, self.tts = asr, llm, tts
@@ -63,6 +67,8 @@ class Session:
         self.device_id = device_id
         self.metrics = metrics or MetricsSink(None)
         self.pace_audio = pace_audio
+        self.storage = storage
+        self._bg_tasks: set[asyncio.Task] = set()
 
         self.session_id = str(uuid.uuid4())
         self.state = State.CONNECTED
@@ -79,13 +85,21 @@ class Session:
             min_speech_ms=settings.vad_min_speech_ms,
             max_utterance_s=settings.max_utterance_s,
         )
-        self.memory = ConversationMemory(
-            load_system_prompt(settings.assistant_name, settings.child_age, settings.child_interests),
-            max_turns=settings.memory_max_turns,
-        )
+        self.memory = ConversationMemory(self._system_prompt(), max_turns=settings.memory_max_turns)
         self._turn_task: asyncio.Task | None = None
+        self._greeting = False
+        self._pending_listen = False
         self.turns = 0
         self.last_metrics: dict | None = None
+
+    def _system_prompt(self) -> str:
+        """Systémový prompt personalizovaný podľa profilu zariadenia (FR-07)."""
+        age, interests = self.settings.child_age, self.settings.child_interests
+        if self.storage and self.device_id:
+            prof = self.storage.get_profile(self.device_id)
+            if prof:
+                age, interests = prof.age, prof.interests or interests
+        return load_system_prompt(self.settings.assistant_name, age, interests)
 
     # ------------------------------------------------------------------ vstupy
 
@@ -124,6 +138,8 @@ class Session:
                 await self._end_of_utterance()
 
     async def close(self) -> None:
+        for t in list(self._bg_tasks):
+            t.cancel()
         if self._turn_task and not self._turn_task.done():
             self._turn_task.cancel()
             try:
@@ -148,6 +164,11 @@ class Session:
     async def _on_listen(self, msg: dict[str, Any]) -> None:
         state = msg.get("state")
         if state == "start":
+            if self._greeting and self._turn_task and not self._turn_task.done():
+                # firmvér po wake worde hneď pošle listen start; pozdrav dohráme a potom počúvame
+                self.listen_mode = msg.get("mode", "auto")
+                self._pending_listen = True
+                return
             if self._turn_task and not self._turn_task.done():
                 await self.abort("listen_start")
             self.listen_mode = msg.get("mode", "auto")
@@ -161,6 +182,8 @@ class Session:
             log.info("wake word: %s", msg.get("text"))
             self._pcm.clear()
             self._vad.reset()
+            if self.settings.greeting_on_wake and not (self._turn_task and not self._turn_task.done()):
+                self._turn_task = asyncio.create_task(self._speak(self.settings.greeting_on_wake))
 
     def _start_listening(self) -> None:
         self._pcm.clear()
@@ -207,6 +230,7 @@ class Session:
                 m.error = "empty_transcript"
                 return
             await self._send_json(proto.stt(self.session_id, text))
+            await self._emotion("thinking", "🤔")
 
             messages = self.memory.messages_for(text)
 
@@ -229,6 +253,7 @@ class Session:
                 if not started:
                     self.state = State.SPEAKING
                     await self._send_json(proto.tts_state(self.session_id, "start"))
+                    await self._emotion("happy", "🙂")
                     started = True
                 await self._send_json(proto.tts_state(self.session_id, "sentence_start", sentence))
                 async for chunk in self.tts.synthesize(sentence):
@@ -240,8 +265,13 @@ class Session:
             if started:
                 await clock.drain()
                 await self._send_json(proto.tts_state(self.session_id, "stop"))
-            self.memory.add_turn(text, " ".join(reply_parts))
-            m.reply_chars = sum(len(p) for p in reply_parts)
+            reply = " ".join(reply_parts)
+            self.memory.add_turn(text, reply)
+            m.reply_chars = len(reply)
+            if looks_czech(reply):
+                log.warning("odpoveď vyzerá ako čeština")
+                m.extra["czech_suspected"] = True
+            self._log_topic(text)
         except asyncio.CancelledError:
             m.error = "aborted"
             raise
@@ -261,6 +291,52 @@ class Session:
                     self.state = State.IDLE
                 else:
                     self._start_listening()
+
+    async def _emotion(self, emotion: str, emoji: str) -> None:
+        if self.settings.send_emotions:
+            await self._send_json(proto.llm_emotion(self.session_id, emotion, emoji))
+
+    def _log_topic(self, question: str) -> None:
+        if not (self.storage and self.settings.topic_log_enabled and self.device_id):
+            return
+
+        async def run() -> None:
+            try:
+                topic = await classify_topic(self.llm, question)
+                self.storage.log_topic(self.device_id, topic)
+            except Exception as e:  # log tém nesmie zhodiť reláciu
+                log.warning("klasifikácia témy zlyhala: %s", e)
+
+        t = asyncio.create_task(run())
+        self._bg_tasks.add(t)
+        t.add_done_callback(self._bg_tasks.discard)
+
+    async def _speak(self, text: str) -> None:
+        """Povie pevný text (napr. pozdrav) bez ASR a LLM."""
+        encoder = OpusEncoder(self.downlink.sample_rate, 1, self.downlink.frame_duration)
+        clock = _Pacer(self.downlink.frame_duration, enabled=self.pace_audio)
+        prev = self.state
+        self.state = State.SPEAKING
+        self._greeting = True
+        dummy = TurnMetrics(session_id=self.session_id, turn=0)
+        try:
+            await self._send_json(proto.tts_state(self.session_id, "start"))
+            await self._send_json(proto.tts_state(self.session_id, "sentence_start", text))
+            async for chunk in self.tts.synthesize(text):
+                chunk = resample(chunk, self.tts.sample_rate, self.downlink.sample_rate)
+                for frame in encoder.feed(chunk):
+                    await self._send_audio(frame, clock, dummy)
+            for frame in encoder.flush():
+                await self._send_audio(frame, clock, dummy)
+            await clock.drain()
+            await self._send_json(proto.tts_state(self.session_id, "stop"))
+        finally:
+            self._greeting = False
+            if self._pending_listen:
+                self._pending_listen = False
+                self._start_listening()
+            elif self.state == State.SPEAKING:
+                self.state = prev if prev != State.SPEAKING else State.IDLE
 
     async def _send_audio(self, frame: bytes, clock: "_Pacer", m: TurnMetrics) -> None:
         await clock.wait()

@@ -5,7 +5,8 @@ from __future__ import annotations
 import logging
 import time
 
-from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect, status
+from pydantic import BaseModel, Field
 
 from . import __version__
 from .config import Settings, get_settings
@@ -14,6 +15,7 @@ from .pipeline.asr import build_asr
 from .pipeline.llm import build_llm
 from .pipeline.tts import build_tts
 from .session import Session
+from .storage import ChildProfile, Storage
 
 log = logging.getLogger("robo_server")
 
@@ -21,7 +23,14 @@ WS_PATH = "/xiaozhi/v1/"
 OTA_PATH = "/xiaozhi/ota/"
 
 
-def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None) -> FastAPI:
+class ProfileIn(BaseModel):
+    name: str = Field("", max_length=40)
+    age: int = Field(6, ge=3, le=12)
+    interests: str = Field("", max_length=200)
+
+
+def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None,
+               storage: Storage | None = None) -> FastAPI:
     settings = settings or get_settings()
     app = FastAPI(title="Robo server", version=__version__)
     # poskytovatelia sa vytvárajú raz (lokálne modely sa načítavajú dlho)
@@ -30,6 +39,35 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None) -
     app.state.llm = llm or build_llm(settings)
     app.state.tts = tts or build_tts(settings)
     app.state.metrics = MetricsSink(settings.metrics_path)
+    app.state.storage = storage or Storage(settings.db_path)
+
+    def require_admin(x_admin_token: str = Header(default="")) -> None:
+        if not settings.admin_token or x_admin_token != settings.admin_token:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "rodičovské API je vypnuté alebo zlý token")
+
+    # ---------------------------------------------------------------- rodičovské API (FR-07, FR-08)
+    @app.get("/api/devices/{device_id}/profile", dependencies=[Depends(require_admin)])
+    async def get_profile(device_id: str) -> dict:
+        p = app.state.storage.get_profile(device_id)
+        if not p:
+            raise HTTPException(404, "profil neexistuje")
+        return p.to_dict()
+
+    @app.put("/api/devices/{device_id}/profile", dependencies=[Depends(require_admin)])
+    async def put_profile(device_id: str, body: ProfileIn) -> dict:
+        p = ChildProfile(device_id=device_id, name=body.name, age=body.age, interests=body.interests)
+        return app.state.storage.upsert_profile(p).to_dict()
+
+    @app.get("/api/devices/{device_id}/topics", dependencies=[Depends(require_admin)])
+    async def get_topics(device_id: str, days: int = 7) -> dict:
+        since = time.time() - days * 86400
+        return {"device_id": device_id, "days": days,
+                "topics": app.state.storage.topic_summary(device_id, since)}
+
+    @app.delete("/api/devices/{device_id}", dependencies=[Depends(require_admin)])
+    async def delete_device(device_id: str) -> dict:
+        app.state.storage.delete_device_data(device_id)
+        return {"deleted": device_id}
 
     @app.get("/health")
     async def health() -> dict:
@@ -85,6 +123,7 @@ def create_app(settings: Settings | None = None, asr=None, llm=None, tts=None) -
             send_bytes=ws.send_bytes,
             device_id=ws.headers.get("device-id", ""),
             metrics=app.state.metrics,
+            storage=app.state.storage,
         )
         log.info("zariadenie pripojené: %s", session.device_id)
         try:

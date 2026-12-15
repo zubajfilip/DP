@@ -13,6 +13,7 @@ def settings(tmp_path):
         llm_provider="fake",
         tts_provider="fake",
         metrics_path=str(tmp_path / "turns.jsonl"),
+        db_path=str(tmp_path / "robo.db"),
         _env_file=None,
     )
 

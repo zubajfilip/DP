@@ -43,9 +43,11 @@ class FakeLLM:
     def __init__(self, reply: str = "To je super otázka! Čo si myslíš ty? Možno to súvisí so slnkom."):
         self.reply = reply
         self.last_messages: list[Message] = []
+        self.calls: list[list[Message]] = []
 
     async def stream(self, messages: list[Message]) -> AsyncIterator[str]:
         self.last_messages = messages
+        self.calls.append(messages)
         for word in self.reply.split(" "):
             yield word + " "
 

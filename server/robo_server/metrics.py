@@ -51,6 +51,7 @@ class TurnMetrics:
             "sentences": self.sentences,
             "error": self.error,
             "ts": time.time(),
+            **self.extra,
         }
 
 
