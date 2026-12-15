@@ -105,7 +105,7 @@ class Settings(BaseSettings):
     # --- personalizácia (FR-07) – zatiaľ globálne, neskôr z DB podľa Device-Id ---
     child_age: int = 6
     child_interests: str = "zvieratá, vesmír, dinosaury"
-    assistant_name: str = "Robo"
+    assistant_name: str = "Mimi"  # zhodné s prebúdzacou frázou „Ahoj Mimi“ (D22)
 
     # --- správanie relácie ---
     greeting_on_wake: str = ""  # napr. "Ahoj, počúvam ťa." – prázdne = bez pozdravu
