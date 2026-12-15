@@ -157,3 +157,11 @@ filter nepoužije. Samotnú nízku istotu (`avg_logprob`) zámerne neberieme ako
 detská a mrmlaná reč má istotu nižšiu, a dieťa by malo radšej dostať odpoveď alebo otázku
 „Povieš to ešte raz?“ (`intents.is_unintelligible`) než ticho. Prahy sa dajú zmeniť
 (`ROBO_ASR_NO_SPEECH_THRESHOLD`, `ROBO_ASR_LOGPROB_THRESHOLD`) a overiť na vlastných nahrávkach.
+
+## D19 – Prompt vie, že dostáva prepis detskej reči
+Do systémového promptu pribudla sekcia „ČO DOSTÁVAŠ“ (označená ako doplnená v implementácii,
+podobne ako „FORMÁT VÝSTUPU“). Whisper bez doladenia má na detskej reči výrazne vyššiu chybovosť
+než na dospelej (Jain et al., Interspeech 2023, doi:10.21437/Interspeech.2023-935) a deti 5–8 rokov
+ešte často zamieňajú R a sykavky (Hollá 2015). Model má preto zrejmé chyby prepisu ticho
+„preložiť“ a pri nejasnosti sa opýtať namiesto hádania – to je v súlade s pravidlom PRAVDIVOSŤ.
+Treba overiť v sade promptov (`tools/safety_eval`), či to nezvýši počet zbytočných otázok.
