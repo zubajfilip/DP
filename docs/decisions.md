@@ -88,3 +88,11 @@ Pamäť viazaná na spojenie by sa teda strácala medzi prebudeniami. Server ju 
 `Device-Id` v RAM s expiráciou 5 min od poslednej otočky (`ROBO_MEMORY_TTL_S`, 0 = vypnuté).
 Na disk sa nič nezapisuje a `DELETE /api/devices/{id}` pamäť zmaže hneď. Redis (návrh v DP)
 má zmysel až pri viacerých inštanciách servera.
+
+## D13 – Kontextový prompt pre Whisper
+OpenAI aj Groq prijímajú pri prepise parameter `prompt` (max. 224 tokenov pri Whisper). Nie je to
+inštrukcia, ale kontext: „Use a prompt to improve recognition of names, acronyms, formatting, or
+recording-specific vocabulary“ (OpenAI, Speech to text guide); Groq odporúča písať ho v jazyku
+nahrávky a použiť ho na štýl a pravopis (console.groq.com/docs/speech-to-text). Predvolene posielame
+krátku slovenskú vetu s menom asistenta (`ROBO_ASR_PROMPT`), čo má pomôcť so slovenským pravopisom
+a menom „Mimi“. Prínos treba overiť – `tools/wer_eval.py` spustiť s promptom aj s `ROBO_ASR_PROMPT=`.

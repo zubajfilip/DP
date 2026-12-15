@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     asr_api_key: str = ""  # prázdne = openai_api_key
     asr_model: str = "whisper-1"  # Groq: whisper-large-v3-turbo
     asr_language: str = "sk"
+    # Kontext pre Whisper (parameter ``prompt`` / ``initial_prompt``): pomáha so slovenským
+    # pravopisom a menom asistenta. {MENO} = assistant_name. Prázdne = bez promptu (pre porovnanie WER).
+    asr_prompt: str = "Dieťa sa po slovensky rozpráva s hlasovým asistentom {MENO}."
     llm_base_url: str = ""  # Gemini: https://generativelanguage.googleapis.com/v1beta/openai/
     llm_api_key: str = ""  # prázdne = openai_api_key
     llm_model: str = "gpt-4o"

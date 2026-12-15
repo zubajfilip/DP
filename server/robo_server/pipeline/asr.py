@@ -12,6 +12,12 @@ class ASR(Protocol):
     async def transcribe(self, pcm: bytes, sample_rate: int) -> str: ...
 
 
+def asr_prompt(settings: Settings) -> str | None:
+    """Whisper prompt nie je inštrukcia, ale „predchádzajúci text“ – štýl a slovník prepisu."""
+    p = settings.asr_prompt.replace("{MENO}", settings.assistant_name).strip()
+    return p or None
+
+
 class OpenAIWhisperASR:
     """OpenAI-kompatibilný endpoint ``/audio/transcriptions``.
 
@@ -30,13 +36,16 @@ class OpenAIWhisperASR:
         )
         self._model = settings.asr_model
         self._language = settings.asr_language
+        self._prompt = asr_prompt(settings)
 
     async def transcribe(self, pcm: bytes, sample_rate: int) -> str:
         wav = pcm_to_wav(pcm, sample_rate)
+        kwargs = {"prompt": self._prompt} if self._prompt else {}
         resp = await self._client.audio.transcriptions.create(
             model=self._model,
             file=("otazka.wav", wav, "audio/wav"),
             language=self._language,
+            **kwargs,
         )
         return (resp.text or "").strip()
 
@@ -58,6 +67,7 @@ class LocalWhisperASR:
             compute_type=settings.local_whisper_compute_type,
         )
         self._language = settings.asr_language
+        self._prompt = asr_prompt(settings)
 
     async def transcribe(self, pcm: bytes, sample_rate: int) -> str:
         import asyncio
@@ -71,7 +81,8 @@ class LocalWhisperASR:
         audio = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
 
         def run() -> str:
-            segments, _info = self._model.transcribe(audio, language=self._language, beam_size=1)
+            segments, _info = self._model.transcribe(audio, language=self._language, beam_size=1,
+                                                 initial_prompt=self._prompt)
             return " ".join(s.text.strip() for s in segments).strip()
 
         return await asyncio.to_thread(run)

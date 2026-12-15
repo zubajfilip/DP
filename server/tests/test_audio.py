@@ -49,3 +49,11 @@ def test_vad_silence_only_hits_max_length():
     results = [vad.feed(silence(60)).utterance_ended for _ in range(20)]
     assert not vad.started
     assert any(results)
+
+
+def test_asr_prompt_substitutes_name(settings):
+    from robo_server.pipeline.asr import asr_prompt
+
+    s = settings.model_copy(update={"assistant_name": "Mimi"})
+    assert "Mimi" in asr_prompt(s)
+    assert asr_prompt(s.model_copy(update={"asr_prompt": ""})) is None
