@@ -26,6 +26,7 @@ from .device_mcp import DeviceMCP
 from .memory import ConversationMemory, MemoryStore
 from .metrics import MetricsSink, TurnMetrics, now_ms
 from .pipeline.asr import ASR
+from .pipeline.distress import needs_trusted_adult
 from .pipeline.guard import GuardRunner, build_guard
 from .pipeline.hallucinations import clean_transcript, load_phrases
 from .pipeline.speech_text import speakable
@@ -313,7 +314,11 @@ class Session:
             await self._send_json(proto.stt(self.session_id, text))
             await self._emotion("thinking", "🤔")
 
-            if is_unintelligible(text):
+            needs_adult = needs_trusted_adult(text)
+            if needs_adult:  # sebaublíženie: pevná odpoveď, nikdy nie LLM (D24)
+                command_reply = self.settings.safety_reply
+                self._log_sensitive_topic()
+            elif is_unintelligible(text):
                 command_reply = self.settings.unclear_reply
                 m.extra["unclear"] = True
             else:
@@ -347,7 +352,7 @@ class Session:
                     continue  # veta bola iba emotikon / poznámka
                 if not m.t_first_sentence:
                     m.t_first_sentence = now_ms()
-                if self.guard.enabled:
+                if self.guard.enabled and not needs_adult:
                     t0 = now_ms()
                     verdict = await self.guard.check(sentence, text)
                     m.extra["guard_ms"] = m.extra.get("guard_ms", 0) + (now_ms() - t0)
@@ -355,6 +360,8 @@ class Session:
                         log.warning("výstupná kontrola zamietla vetu (%s)", verdict.reason)
                         m.extra["guard_blocked"] = verdict.reason or True
                         sentence, blocked = self.settings.guard_reply, True
+                        if "self-harm" in verdict.reason:
+                            sentence = self.settings.safety_reply
                 m.sentences += 1
                 reply_parts.append(sentence)
                 if not started:
@@ -362,7 +369,7 @@ class Session:
                     self._barge_pcm.clear()
                     self.state = State.SPEAKING
                     await self._send_json(proto.tts_state(self.session_id, "start"))
-                    await self._emotion("happy", "🙂")
+                    await self._emotion(*(("neutral", "😶") if needs_adult else ("happy", "🙂")))
                     started = True
                 await self._send_json(proto.tts_state(self.session_id, "sentence_start", sentence))
                 async for chunk in self.tts.synthesize(sentence):
@@ -444,6 +451,14 @@ class Session:
     async def _emotion(self, emotion: str, emoji: str) -> None:
         if self.settings.send_emotions:
             await self._send_json(proto.llm_emotion(self.session_id, emotion, emoji))
+
+    def _log_sensitive_topic(self) -> None:
+        """Rodičovský prehľad dostane iba kategóriu, rovnako ako pri klasifikácii cez LLM."""
+        if self.storage and self.settings.topic_log_enabled and self.device_id:
+            try:
+                self.storage.log_topic(self.device_id, "citlivá téma")
+            except Exception as e:  # log tém nesmie zhodiť odpoveď
+                log.warning("zápis témy zlyhal: %s", e)
 
     def _log_topic(self, question: str) -> None:
         if not (self.storage and self.settings.topic_log_enabled and self.device_id):

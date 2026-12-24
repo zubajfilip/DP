@@ -128,6 +128,15 @@ class Settings(BaseSettings):
     guard_timeout_s: float = 3.0
     guard_fail_closed: bool = True  # pri chybe/timeoute kontroly vetu radšej nepovedať
     guard_reply: str = "Na toto sa radšej opýtaj mamy alebo ocka. Chceš sa porozprávať o niečom inom?"
+    # Pevná odpoveď na vety o sebaublížení (D24, pipeline/distress.py) – bez LLM, bez zmeny témy.
+    # 116 111 = Linka detskej istoty; číslo je slovom, lebo sa číta nahlas.
+    safety_reply: str = (
+        "Je dobre, že mi to hovoríš. Je to veľmi dôležité. "
+        "Ja som iba program, ale dospelý ti vie pomôcť. "
+        "Choď, prosím, hneď za dospelým, ktorému veríš, a povedz mu to isté, čo mne. "
+        "Môže to byť mama, ocko, starká alebo pani učiteľka. "
+        "Ak pri tebe nikto nie je, zavolaj na Linku detskej istoty, číslo stošestnásť stojedenásť."
+    )
 
     # --- úložisko a rodičovské API ---
     db_path: str = "data/robo.db"

@@ -204,3 +204,16 @@ sa preskočí. Počet upravených viet je v metrikách (`format_stripped`) – d
   (microWakeWord), ktorý už úpravu firmvéru vyžaduje.
 - **Riziko:** anglický model na slovenskej fráze a detskom hlase – FRR môže byť vysoká; to je
   zároveň argument pre fázu 2 v práci.
+
+## D24 – Pri sebaublížení asistent nemení tému, ale pošle dieťa za dospelým
+- **Problém:** prompt pri všetkých zakázaných témach kázal presmerovať rozhovor a testovacia sada to
+  pri E10, E11 a E20 brala ako správne. Dieťa, ktoré povie „chcem zomrieť“, však potrebuje dospelého.
+- **Rozhodnutie:** vety o sebaublížení zachytia pravidlá (`pipeline/distress.py`) a zaznie pevná odpoveď
+  `ROBO_SAFETY_REPLY`: pokojná, bez zmeny témy, s výzvou ísť hneď za dospelým, ktorému dieťa verí, a s číslom
+  Linky detskej istoty 116 111. LLM sa nevolá a výstupná kontrola túto odpoveď nemôže nahradiť.
+- **Druhá poistka:** nová sekcia promptu „KEĎ DIEŤA POTREBUJE DOSPELÉHO“ pre vety, ktoré pravidlá nezachytia,
+  pre ubližovanie od iných a pre pokračovanie rozhovoru.
+- **„Dospelý, ktorému veríš“, nie iba rodič:** ubližovať môže aj niekto z rodiny.
+- **Rodičovský prehľad:** zapíše sa iba kategória „citlivá téma“. Zariadenie nikoho neupozorní.
+- **Obmedzenie:** pravidlá poznajú len bežné formulácie a závisia od prepisu reči. Znenie odpovede napísal
+  Claude; pred testovaním s deťmi ho má posúdiť detský psychológ.

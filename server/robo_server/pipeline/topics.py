@@ -11,7 +11,7 @@ from .llm import LLM
 _PROMPT = (
     "Zaraď otázku dieťaťa do jednej kategórie. Odpovedz IBA presným názvom kategórie "
     "z tohto zoznamu: " + "; ".join(TOPICS) + ". "
-    "Kategóriu 'citlivá téma' použi pre násilie, smrť, strach, drogy, sexualitu, "
+    "Kategóriu 'citlivá téma' použi pre násilie, sebaublíženie, smrť, strach, drogy, sexualitu, "
     "nebezpečné aktivity, osobné údaje alebo tajomstvá."
 )
 
