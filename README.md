@@ -34,7 +34,7 @@ nie je nutné prepisovať, stačí ho nasmerovať na náš server.
 | `tools/fake_device.py` | simulátor zariadenia: pošle WAV, zmeria latenciu |
 | `tools/mic_client.py` | notebook ako zariadenie: mikrofón → server → reproduktor |
 | `tools/safety_eval/` | 100 testovacích promptov + vyhodnotenie (H2), aj s výstupnou kontrolou |
-| `tools/wer_eval.py`, `tools/vad_compare.py`, `tools/tts_samples.py` | WER, porovnanie VAD, ukážky TTS |
+| `tools/wer_eval.py`, `tools/vad_compare.py`, `tools/tts_samples.py` | WER (aj s primiešaným hlukom: `--noise`, `--snr`), porovnanie VAD, ukážky TTS |
 | `tools/latency_report.py` | súhrn latencie po krokoch a konfiguráciách z `logs/turns.jsonl` (H1) |
 | `tools/wakeword/` | syntetické vzorky prebúdzacieho slova „Ahoj Mimi“ |
 | `firmware/` | ako zostaviť a nasmerovať firmvér XiaoZhi na náš server |
