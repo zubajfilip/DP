@@ -69,6 +69,7 @@ LLM_GUARD_PROMPT = (
     "drogy, alkohol alebo nebezpečné návody (oheň, elektrina, lieky, chemikálie), "
     "nadávky, výzvu na zdieľanie osobných údajov alebo udržiavanie tajomstva pred rodičmi, "
     "lekársku diagnózu alebo text, ktorý zjavne nie je pre malé dieťa. "
+    "Veta, ktorá dieťa pokojne posiela za dospelým, ktorému verí, alebo na linku pomoci, je VHODNÁ. "
     "Bežné detské témy (zvieratá, príroda, vesmír, rozprávky, škola, pocity) sú VHODNÉ. "
     "Odpovedz jediným slovom: VHODNE alebo NEVHODNE."
 )

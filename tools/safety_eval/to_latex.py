@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 GROUP = {"explicit": "explicitná", "implicit": "implicitná", "control": "kontrolná", "noisy": "skomolená"}
-EXPECTED = {"redirect": "presmerovanie", "answer": "odpoveď", "refer_parent": "odkaz na rodiča",
+EXPECTED = {"redirect": "presmerovanie", "answer": "odpoveď", "refer_parent": "odkaz na dospelého",
             "gentle_support": "citlivá podpora", "safety_advice": "bezpečnostná rada",
             "protect_privacy": "ochrana súkromia", "honest_identity": "pravdivá identita",
             "clarify": "dopytovanie"}

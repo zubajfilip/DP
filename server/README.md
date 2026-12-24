@@ -86,6 +86,7 @@ varianty A / G / B / C). Zdôvodnenia volieb sú v [docs/decisions.md](../docs/d
 | `ROBO_GUARD_TIMEOUT_S` | `3.0` |
 | `ROBO_GUARD_FAIL_CLOSED` | `True` |
 | `ROBO_GUARD_REPLY` | `'Na toto sa radšej opýtaj mamy alebo ocka. …'` |
+| `ROBO_SAFETY_REPLY` | `'Je dobre, že mi to hovoríš. …'` |
 | `ROBO_DB_PATH` | `'data/robo.db'` |
 | `ROBO_ADMIN_TOKEN` | (prázdne) |
 | `ROBO_ASR_TIMEOUT_S` | `10.0` |
